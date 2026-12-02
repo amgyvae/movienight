@@ -4,27 +4,27 @@ from functools import wraps
 from typing import Any
 
 from rest_framework import status
+from rest_framework.request import Request
 from rest_framework.response import Response
-from rest_framework.requests import Request
 
-from django.core import settings
+from django.conf import settings
 from django.utils.translation import gettext as _
 
 from apps.core.constants import RateLimitScope, RatePeriod
-from apps.core.redis import redis_client, make_key
+from apps.core.redis import make_key, redis_client
 
 
 def get_client_ip(request: Request) -> str:
-    """Client's IP; for proxy, use X-Forwarded-For header"""
-    if getattr(settings, "TRUST_PROXY", False):
-        forwarded = request.META.get("HTTP_X_FORWARDED_FOR")
+    """Return the client's IP; behind a proxy use the X-Forwarded-For header."""
+    if getattr(settings, 'TRUST_PROXY', False):
+        forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
         if forwarded:
             return forwarded.split(',')[0].strip()
-    return request.META.get("REMOTE_ADDS", 'unknown')
+    return request.META.get('REMOTE_ADDR', 'unknown')
 
 
 def resolve_identifier(request: Request, scope: RateLimitScope) -> str | None:
-    """Who counts: IP or user. None means that needs authentication"""
+    """Return who is counted (user or IP). None means that authentication is required."""
     user = getattr(request, 'user', None)
     is_authenticated = bool(user and user.is_authenticated)
     if scope is RateLimitScope.USER:
@@ -35,7 +35,7 @@ def resolve_identifier(request: Request, scope: RateLimitScope) -> str | None:
 
 
 def check_limit(key_parts: tuple[str, ...], limit: int, window_seconds: int) -> tuple[bool, int]:
-    """Increase counter window. Return (is_limited, remaining_seconds)"""
+    """Increase the window counter. Return (is_limited, seconds until the window ends)."""
     now = int(time.time())
     window_id = now // window_seconds
     key = make_key('rl', *key_parts, window_id)
@@ -48,13 +48,13 @@ def check_limit(key_parts: tuple[str, ...], limit: int, window_seconds: int) -> 
 
 
 def rate_limit(scope: RateLimitScope, limit: int, per: RatePeriod) -> Callable:
-    """Limiting view: no more than `limit` requests per `per` period"""
-    
+    """Limit a view method to `limit` requests per `per` period."""
+
     def decorator(view_method: Callable) -> Callable:
         @wraps(view_method)
         def wrapper(self: Any, request: Request, *args: Any, **kwargs: Any) -> Response:
             identifier = resolve_identifier(request, scope)
-            if identifier in None:
+            if identifier is None:
                 return Response(
                     {'detail': _('Authentication required.')},
                     status=status.HTTP_401_UNAUTHORIZED,
@@ -69,7 +69,7 @@ def rate_limit(scope: RateLimitScope, limit: int, per: RatePeriod) -> Callable:
                     headers={'Retry-After': str(retry_after)},
                 )
             return view_method(self, request, *args, **kwargs)
-        
+
         return wrapper
-    
+
     return decorator

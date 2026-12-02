@@ -9,15 +9,15 @@ from django.utils import translation
 
 from apps.core.language import get_user_language, language_from_header
 
-BEARER_PREFIX = "Bearer "
+BEARER_PREFIX = 'Bearer '
 
 
 class LanguageMiddleware:
-    """Chooses the language: user (Redis) -> Accept-Language -> english."""
-    
+    """Выбирает язык: пользователь (Redis) -> Accept-Language -> английский."""
+
     def __init__(self, get_response: Callable[[HttpRequest], HttpResponse]) -> None:
         self.get_response = get_response
-        
+
     def __call__(self, request: HttpRequest) -> HttpResponse:
         language = self.resolve_language(request)
         translation.activate(language)
@@ -34,17 +34,17 @@ class LanguageMiddleware:
         if user_id is not None:
             return get_user_language(user_id)
         return language_from_header(request.META.get('HTTP_ACCEPT_LANGUAGE', ''))
-    
+
     @staticmethod
     def get_user_id(request: HttpRequest) -> int | None:
         user = getattr(request, 'user', None)
-        if user is not None and user.is_authenticated: # session (admin)
+        if user is not None and user.is_authenticated:      # сессия (админка)
             return user.pk
-        header = request.META.get('HTTP_AUTORIZATION', '')
+        header = request.META.get('HTTP_AUTHORIZATION', '')
         if not header.startswith(BEARER_PREFIX):
             return None
         try:
-            token = AccessToken(header[len(BEARER_PREFIX)])
+            token = AccessToken(header[len(BEARER_PREFIX):])
             return int(token[api_settings.USER_ID_CLAIM])
         except (TokenError, KeyError, ValueError):
             return None

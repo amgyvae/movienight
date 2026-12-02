@@ -1,15 +1,16 @@
 from django.contrib.auth import get_user_model
 
 from apps.core.constants import DEFAULT_LANGUAGE, SUPPORTED_LANGUAGES, TTL_USER_LANGUAGE
-from apps.core.redis import redis_client, make_key
+from apps.core.redis import make_key, redis_client
 
 
 def language_key(user_id: int) -> str:
-    return make_key('user', 'lang', user_id)
+    """Redis key of the user's language."""
+    return make_key('users', 'lang', user_id)
 
 
 def get_user_language(user_id: int) -> str:
-    """Language from Redis; if key not exists, we get from DB and set it to Redis"""
+    """Return the language from Redis; if the key is missing, read the DB and cache it."""
     client = redis_client()
     cached = client.get(language_key(user_id))
     if cached in SUPPORTED_LANGUAGES:
@@ -26,20 +27,20 @@ def get_user_language(user_id: int) -> str:
 
 
 def set_user_language(user_id: int, language: str) -> None:
-    """Call after saving preferred_language in DB"""
+    """Cache the language. Call it after preferred_language is saved in the DB."""
     if language not in SUPPORTED_LANGUAGES:
         raise ValueError(f'Unsupported language: {language}')
     redis_client().set(language_key(user_id), language, ex=TTL_USER_LANGUAGE)
-    
+
 
 def language_from_header(header: str) -> str:
-    """Get Accept-Language ('ru-Ru,ru;q=0.9,en;q=0.8') and return first supported language"""
+    """Parse Accept-Language ('ru-RU,ru;q=0.9,en;q=0.8') and return the first supported language."""
     candidates: list[tuple[float, str]] = []
     for part in header.split(','):
         piece = part.strip()
         if not piece:
             continue
-        code, _, params = piece.partition(';')
+        code, _unused, params = piece.partition(';')
         quality = 1.0
         if params.strip().startswith('q='):
             try:

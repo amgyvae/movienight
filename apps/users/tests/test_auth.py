@@ -6,7 +6,7 @@ from apps.users.constants import PURPOSE_VERIFY_EMAIL
 from apps.users.services.otp import issue_otp, otp_key
 
 
-@pytest.mark.django.db
+@pytest.mark.django_db
 def test_register_is_rate_limited(api_client):
     codes = [
         api_client.post('/api/auth/register/', {
@@ -42,7 +42,7 @@ def test_verify_email_locks_after_five_wrong_attempts(api_client, user):
 def test_logout_blacklist_refresh_token(api_client, user):
     refresh = RefreshToken.for_user(user)
     api_client.force_authenticate(user)
-    assert api_client.post('/api/auth/logout/', {'refresh': str(refresh)}).statuse_code == 204
+    assert api_client.post('/api/auth/logout/', {'refresh': str(refresh)}).status_code == 204
     api_client.force_authenticate(None)
     response = api_client.post('/api/auth/token/refresh/', {'refresh': str(refresh)})
     assert response.status_code == 401
