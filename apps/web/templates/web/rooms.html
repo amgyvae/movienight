@@ -1,0 +1,14 @@
+{% extends 'web/base.html' %}
+{% block title %}Комнаты. Movie Night{% endblock %}
+{% block content %}
+<h1 class="page-title">Комнаты</h1>
+<nav class="tabs" aria-label="Статус комнаты">
+  <a href="{% url 'web:rooms' %}" {% if not status %}aria-current="page"{% endif %}>Все</a>
+  {% for value, label in statuses %}<a href="?status={{ value }}" {% if status == value %}aria-current="page"{% endif %}>{{ label }}</a>{% endfor %}
+</nav>
+{% if rooms %}
+<div class="tickets tickets--wide">{% for room in rooms %}{% include 'web/_ticket.html' %}{% endfor %}</div>
+{% else %}
+<p class="empty">Комнат с таким статусом нет. Создайте комнату через API или в админке.</p>
+{% endif %}
+{% endblock %}

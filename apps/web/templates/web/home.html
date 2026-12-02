@@ -1,0 +1,33 @@
+{% extends 'web/base.html' %}
+{% block content %}
+<section class="hero">
+  <h1>Выберите фильм на всех, а не спорьте полвечера</h1>
+  <p class="lead">Каталог фильмов и комнаты, где друзья голосуют лайками. Здесь можно посмотреть, что лежит в базе.</p>
+  <form class="search" action="{% url 'web:movies' %}" method="get" role="search">
+    <input type="search" name="q" placeholder="Название фильма" aria-label="Название фильма">
+    <button type="submit">Найти фильм</button>
+  </form>
+  <dl class="facts">
+    <div><dt>Фильмов</dt><dd>{{ stats.movies }}</dd></div>
+    <div><dt>Жанров</dt><dd>{{ stats.genres }}</dd></div>
+    <div><dt>Комнат</dt><dd>{{ stats.rooms }}</dd></div>
+    <div><dt>Голосов</dt><dd>{{ stats.votes }}</dd></div>
+  </dl>
+</section>
+
+{% if tonight %}
+<section class="block">
+  <h2>Голосуют сейчас</h2>
+  <div class="tickets">{% for room in tonight %}{% include 'web/_ticket.html' %}{% endfor %}</div>
+</section>
+{% endif %}
+
+<section class="block">
+  <div class="block__head"><h2>Популярное</h2><a href="{% url 'web:movies' %}">Весь каталог</a></div>
+  {% if movies %}
+  <div class="grid">{% for movie in movies %}{% include 'web/_movie_card.html' %}{% endfor %}</div>
+  {% else %}
+  <p class="empty">Каталог пуст. Добавьте фильмы в админке или запустите <code>python manage.py seed_demo</code>.</p>
+  {% endif %}
+</section>
+{% endblock %}
