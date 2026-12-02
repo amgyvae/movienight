@@ -1,0 +1,60 @@
+/* Админка Movie Night: поверх Jazzmin/AdminLTE. Палитра совпадает с сайтом. */
+:root{
+  --mn-ink:#231B2E; --mn-velvet:#6B1D34; --mn-velvet-dark:#4A1224;
+  --mn-brass:#B8872F; --mn-paper:#F4F2F7; --mn-line:#E3DEEA;
+}
+body, .app-wrapper, .app-main, .content-wrapper{ background:var(--mn-paper) !important; color:var(--mn-ink); }
+:root,[data-bs-theme]{ --bs-link-color:var(--mn-velvet); --bs-link-hover-color:var(--mn-velvet-dark); --bs-primary:var(--mn-velvet); }
+
+/* Боковая панель и бренд */
+.main-sidebar, .main-sidebar .brand-link,
+.app-sidebar, .app-sidebar .sidebar-brand, .app-sidebar .sidebar-wrapper{ background:var(--mn-velvet-dark) !important; }
+.app-sidebar .sidebar-brand, .app-sidebar .brand-link{ border-bottom:1px solid rgba(255,255,255,.12) !important; color:#fff !important; }
+.app-sidebar .nav-link{ color:#E9DDE3; }
+.app-sidebar .nav-link.active, .app-sidebar .nav-link.active:hover{ background:var(--mn-brass) !important; color:#fff !important; }
+.app-sidebar .nav-link:hover:not(.active){ background:rgba(255,255,255,.08) !important; color:#fff; }
+.app-sidebar .nav-link{ border-radius:8px; }
+.app-sidebar .user-panel, .app-sidebar .image img{ border-radius:50% !important; width:44px; height:44px; object-fit:cover; }
+.main-sidebar .brand-link{ border-bottom:1px solid rgba(255,255,255,.12) !important; }
+.brand-text{ font-weight:700; letter-spacing:.01em; }
+.sidebar .nav-link{ border-radius:8px; margin:1px 8px; }
+.sidebar .nav-link.active{
+  background:var(--mn-brass) !important; color:#fff !important; box-shadow:none !important;
+}
+.sidebar .nav-link:hover:not(.active){ background:rgba(255,255,255,.08) !important; }
+.nav-sidebar .nav-link p{ font-size:.95rem; }
+
+/* Верхняя панель */
+.main-header.navbar, .app-header.navbar{ background:var(--mn-velvet) !important; border:0 !important; }
+.app-header .nav-link, .app-header .navbar-nav a{ color:#F3E8EC !important; }
+.app-header .form-control{ background:rgba(255,255,255,.95); border:0; }
+.app-header .btn{ color:#fff; }
+
+/* Карточки, таблицы */
+.card{ border:1px solid var(--mn-line) !important; border-radius:12px; box-shadow:none !important; }
+.app-content-header h1, .app-content-header h3{ font-weight:700; color:var(--mn-ink); }
+.card-header{ background:#fff; border-bottom:1px solid var(--mn-line); border-radius:12px 12px 0 0 !important; }
+#result_list thead th{ background:#EFEBF5; border-bottom:2px solid var(--mn-line); font-weight:600; }
+#result_list tbody tr:hover{ background:#FBF8FD; }
+.table td, .table th{ vertical-align:middle; }
+
+/* Кнопки и ссылки */
+.btn-primary, .btn-success{ background:var(--mn-velvet) !important; border-color:var(--mn-velvet) !important; }
+.btn-primary:hover{ background:var(--mn-velvet-dark) !important; }
+a{ color:var(--mn-velvet); } a:hover{ color:var(--mn-velvet-dark); }
+.page-item.active .page-link{ background:var(--mn-velvet); border-color:var(--mn-velvet); }
+
+/* Поля форм */
+.form-control:focus, select:focus, textarea:focus, input:focus{
+  border-color:var(--mn-brass) !important; box-shadow:0 0 0 3px rgba(184,135,47,.22) !important;
+}
+:focus-visible{ outline:2px solid var(--mn-brass); outline-offset:2px; }
+
+/* Главная админки: плитки приложений */
+.content-header h1{ font-weight:700; }
+.small-box,.info-box{ border-radius:12px; }
+.callout{ border-radius:10px; }
+
+/* Кнопки «Change» и прочие outline-кнопки в цвет сайта */
+.btn-outline-info, .btn-outline-primary{ color:var(--mn-velvet) !important; border-color:var(--mn-velvet) !important; background:transparent !important; }
+.btn-outline-info:hover, .btn-outline-primary:hover{ background:var(--mn-velvet) !important; color:#fff !important; }

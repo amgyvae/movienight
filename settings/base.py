@@ -17,7 +17,8 @@ ASGI_APPLICATION = 'settings.asgi.application'
 
 # apps
 DJANGO_AND_THIRD_PARTY_APPS = [
-    'modeltranslation',                 
+    'modeltranslation',     
+    'jazzmin',            
     'django.contrib.admin',
     'django.contrib.auth',
     'django.contrib.contenttypes',
@@ -34,6 +35,7 @@ PROJECT_APPS = [
     "apps.preferences.apps.PreferencesConfig",
     "apps.rooms.apps.RoomsConfig",
     "apps.voting.apps.VotingConfig",
+    "apps.web.apps.WebConfig",
 ]
 
 INSTALLED_APPS = DJANGO_AND_THIRD_PARTY_APPS + PROJECT_APPS
@@ -136,3 +138,5 @@ MEDIA_URL = 'media/'
 MEDIA_ROOT = os.path.join(BASE_DIR, 'media')
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+
+from settings.jazzmin_conf import *  # noqa: E402,F401,F403
