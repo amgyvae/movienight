@@ -96,15 +96,18 @@
 
 ## Команда
 
-Проект сделан командой из пяти человек в рамках курса Django (endterm). Каждый отвечает за своё приложение целиком: модели, API, права доступа, Redis, Celery, переводы и тесты.
+Проект сделан командой из пяти человек в рамках курса Django (endterm). Каждый отвечает за своё приложение: модели, API, права доступа, Redis, Celery, переводы и тесты.
 
-| Участник | Что сделал |
-|---|---|
-| **Nuray** (лидер) | Инфраструктура проекта (`core`): настройки и окружения, Redis-клиент и кэш, декоратор rate limit, middleware языка, Celery и Beat. Приложение `users`: регистрация, вход, JWT, одноразовые коды, друзья, права, тесты. Админка на Jazzmin и мини-сайт. Сборка и слияние веток. |
-| **Имя Фамилия** | Приложение `movies`: фильмы, жанры, люди, связи съёмочной группы, импорт из TMDB, переводы названий. |
-| **Имя Фамилия** | Приложение `preferences`: оценки, список «посмотреть позже», импорт из Letterboxd, профиль вкуса. |
-| **Имя Фамилия** | Приложение `rooms`: комнаты, участники, код доступа, приглашения, закрытие устаревших комнат. |
-| **Имя Фамилия** | Приложение `voting`: сессии голосования, кандидаты, голоса, результаты, раунды. |
+**Team Lead:** Sharipzhan Margulan
+**Backend Developers:** Nuray Aitbazar, Diana Beisenbayeva, Amina Yegenberdiyeva, Eraly Amankulov
+
+| Участник | Роль | Что сделал |
+|---|---|---|
+| **Sharipzhan Margulan** | Team Lead | Инфраструктура проекта (`core`): настройки и окружения, Redis-клиент и кэш, декоратор rate limit, middleware языка, Celery и Beat. Приложение `users`: регистрация, вход, JWT, одноразовые коды, друзья, права, тесты. Админка на Jazzmin и мини-сайт. Сборка проекта и слияние веток. |
+| **Nuray Aitbazar** | Backend Developer | Приложение `movies`: API, права, Redis, Celery-задачи, импорт из TMDB, переводы, тесты. В `preferences` создала начальные модели. |
+| **Amina Yegenberdiyeva** | Backend Developer | Приложение `preferences`: оценки, список «посмотреть позже», импорт из Letterboxd, профиль вкуса, API, права, Celery, тесты. В `movies` создала начальные модели. |
+| **Diana Beisenbayeva** | Backend Developer | Приложение `rooms`: комнаты, участники, код доступа, приглашения, закрытие устаревших комнат. |
+| **Eraly Amankulov** | Backend Developer | Приложение `voting`: сессии голосования, кандидаты, голоса, результаты, раунды. |
 
 ## Архитектура
 
@@ -202,6 +205,6 @@ movienight/
 Сделано командой Movie Night, 2026.
 
 Team Lead: Sharipzhan Margulan
-Backend Developers: Nuray Aitbazar, Diana Beisenbayeva, Amina Yegenberdiyeva, Eraly.
+Backend Developers: Nuray Aitbazar, Diana Beisenbayeva, Amina Yegenberdiyeva, Eraly Amankulov.
 
 </div>
