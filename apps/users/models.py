@@ -1,6 +1,7 @@
 from typing import Any
 
-
+from django.db import models
+from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
@@ -18,8 +19,8 @@ from django.db.models import (
     UniqueConstraint,
 )
 
-
 from apps.core.models import AbstractBaseModel
+from apps.users.constants import LANGUAGE_MAX_LENGTH
 
 
 class UserManager(BaseUserManager):
@@ -76,6 +77,11 @@ class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
     USERNAME_MAX_LENGTH = 150
     LETTERBOXD_USERNAME_MAX_LENGTH = 150
 
+    class PreferredLanguage(models.TextChoices):
+        EN = 'en', _('English')
+        RU = 'ru', _('Russian')
+        KK = 'kk', _('Kazakh')
+
     email = EmailField(
         max_length=EMAIL_MAX_LENGTH,
         unique=True,
@@ -114,6 +120,12 @@ class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
         default=True,
         verbose_name="Active",
     )
+    preferred_language = models.CharField(
+        max_length=LANGUAGE_MAX_LENGTH,
+        choices=PreferredLanguage.choices,
+        default=PreferredLanguage.EN,
+    )
+    is_email_verified = models.BooleanField(default=False)
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
