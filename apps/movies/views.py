@@ -1,0 +1,389 @@
+from typing import Any
+
+from django.db.models import ProtectedError, QuerySet
+from django.utils.translation import gettext
+from rest_framework.decorators import action
+from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
+from rest_framework.status import (
+    HTTP_201_CREATED,
+    HTTP_204_NO_CONTENT,
+    HTTP_400_BAD_REQUEST,
+)
+from rest_framework.viewsets import ViewSet
+
+from apps.core.decorators import (
+    find_queryset_object_by_query_pk,
+    validate_serializer_data,
+)
+from apps.core.mixins import DRFResponseMixin
+from apps.core.paginators import CustomPageNumberPagination
+from apps.movies.models import Genre, Movie, MovieCredit, Person
+from apps.movies.permissions import IsStaffOrReadOnly
+from apps.movies.serializers import (
+    GenreCreateSerializer,
+    GenreDetailSerializer,
+    GenreListSerializer,
+    GenreUpdateSerializer,
+    MovieCreateSerializer,
+    MovieCreditCreateSerializer,
+    MovieCreditListSerializer,
+    MovieCreditUpdateSerializer,
+    MovieDetailSerializer,
+    MovieListSerializer,
+    MovieUpdateSerializer,
+    PersonCreateSerializer,
+    PersonDetailSerializer,
+    PersonListSerializer,
+    PersonUpdateSerializer,
+)
+
+
+def get_protected_response() -> DRFResponse:
+    """Answer 400 when the object is used by other tables and cannot be deleted."""
+    return DRFResponse(
+        data={"detail": gettext("This object is used by other data.")},
+        status=HTTP_400_BAD_REQUEST,
+    )
+
+
+class GenreViewSet(DRFResponseMixin, ViewSet):
+    """Genres: everybody reads, staff changes."""
+
+    queryset = Genre.objects.all()
+    permission_classes = (IsStaffOrReadOnly,)
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return all genres."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.order_by("name"),
+            serializer_class=GenreListSerializer,
+            many=True,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return one genre."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=GenreDetailSerializer,
+        )
+
+    @validate_serializer_data(serializer_class=GenreCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Create a genre."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=GenreDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
+    @validate_serializer_data(serializer_class=GenreUpdateSerializer)
+    def partial_update(
+        self,
+        request: DRFRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> DRFResponse:
+        """Update a genre."""
+        self.check_object_permissions(request, kwargs["object"])
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=GenreDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Delete a genre if nobody uses it."""
+        genre: Genre = kwargs["object"]
+        self.check_object_permissions(request, genre)
+        try:
+            genre.delete()
+        except ProtectedError:
+            return get_protected_response()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(
+        methods=("GET",),
+        detail=True,
+        url_path="movies",
+        url_name="movies",
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
+    def movies(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return the movies of one genre, the most popular first."""
+        genre: Genre = kwargs["object"]
+        return self.get_drf_response(
+            request=request,
+            data=genre.movies.prefetch_related("genres").order_by("-popularity"),
+            serializer_class=MovieListSerializer,
+            many=True,
+            paginator=CustomPageNumberPagination(),
+        )
+
+
+class PersonViewSet(DRFResponseMixin, ViewSet):
+    """Actors and directors: everybody reads, staff changes."""
+
+    queryset = Person.objects.all()
+    permission_classes = (IsStaffOrReadOnly,)
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return people page by page. ?search= filters by name."""
+        people: QuerySet[Person] = self.queryset.order_by("name")
+        search: str = request.query_params.get("search", "")
+        if search:
+            people = people.filter(name__icontains=search)
+        return self.get_drf_response(
+            request=request,
+            data=people,
+            serializer_class=PersonListSerializer,
+            many=True,
+            paginator=CustomPageNumberPagination(),
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Person")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return one person."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=PersonDetailSerializer,
+        )
+
+    @validate_serializer_data(serializer_class=PersonCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Create a person."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=PersonDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Person")
+    @validate_serializer_data(serializer_class=PersonUpdateSerializer)
+    def partial_update(
+        self,
+        request: DRFRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> DRFResponse:
+        """Update a person."""
+        self.check_object_permissions(request, kwargs["object"])
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=PersonDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Person")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Delete a person if nobody uses it."""
+        person: Person = kwargs["object"]
+        self.check_object_permissions(request, person)
+        try:
+            person.delete()
+        except ProtectedError:
+            return get_protected_response()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+
+class MovieViewSet(DRFResponseMixin, ViewSet):
+    """Movies: catalog, popular and similar movies."""
+
+    POPULAR_LIMIT = 20
+    SIMILAR_LIMIT = 10
+
+    queryset = Movie.objects.prefetch_related("genres")
+    permission_classes = (IsStaffOrReadOnly,)
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return movies page by page. Filters: ?search=, ?genre=, ?year=."""
+        movies: QuerySet[Movie] = self.queryset.order_by("-popularity")
+        search: str = request.query_params.get("search", "")
+        genre_id: str = request.query_params.get("genre", "")
+        year: str = request.query_params.get("year", "")
+        if search:
+            movies = movies.filter(title__icontains=search)
+        if genre_id.isdigit():
+            movies = movies.filter(genres__id=genre_id)
+        if year.isdigit():
+            movies = movies.filter(year=year)
+        return self.get_drf_response(
+            request=request,
+            data=movies,
+            serializer_class=MovieListSerializer,
+            many=True,
+            paginator=CustomPageNumberPagination(),
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return one movie with genres and people."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=MovieDetailSerializer,
+        )
+
+    @validate_serializer_data(serializer_class=MovieCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Create a movie by hand."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=MovieDetailSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
+    @validate_serializer_data(serializer_class=MovieUpdateSerializer)
+    def partial_update(
+        self,
+        request: DRFRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> DRFResponse:
+        """Update a movie."""
+        self.check_object_permissions(request, kwargs["object"])
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=MovieDetailSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Delete a movie if nobody rated or voted for it."""
+        movie: Movie = kwargs["object"]
+        self.check_object_permissions(request, movie)
+        try:
+            movie.delete()
+        except ProtectedError:
+            return get_protected_response()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)
+
+    @action(
+        methods=("GET",),
+        detail=False,
+        url_path="popular",
+        url_name="popular",
+    )
+    def popular(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return the most popular movies."""
+        return self.get_drf_response(
+            request=request,
+            data=self.queryset.order_by("-popularity")[: self.POPULAR_LIMIT],
+            serializer_class=MovieListSerializer,
+            many=True,
+        )
+
+    @action(
+        methods=("GET",),
+        detail=True,
+        url_path="similar",
+        url_name="similar",
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
+    def similar(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return movies with the same genres."""
+        movie: Movie = kwargs["object"]
+        movies: QuerySet[Movie] = (
+            self.queryset.filter(genres__in=movie.genres.all())
+            .exclude(id=movie.id)
+            .distinct()
+            .order_by("-popularity")[: self.SIMILAR_LIMIT]
+        )
+        return self.get_drf_response(
+            request=request,
+            data=movies,
+            serializer_class=MovieListSerializer,
+            many=True,
+        )
+
+    @action(
+        methods=("GET",),
+        detail=True,
+        url_path="credits",
+        url_name="credits",
+    )
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
+    def credits(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return the actors and directors of one movie."""
+        movie: Movie = kwargs["object"]
+        return self.get_drf_response(
+            request=request,
+            data=movie.credits.select_related("person").order_by("role", "order"),
+            serializer_class=MovieCreditListSerializer,
+            many=True,
+        )
+
+
+class MovieCreditViewSet(DRFResponseMixin, ViewSet):
+    """Credits (who played or directed in a movie): everybody reads, staff changes."""
+
+    queryset = MovieCredit.objects.select_related("person")
+    permission_classes = (IsStaffOrReadOnly,)
+
+    def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return credits page by page. ?movie= filters by movie."""
+        credits: QuerySet[MovieCredit] = self.queryset.order_by("movie_id", "order")
+        movie_id: str = request.query_params.get("movie", "")
+        if movie_id.isdigit():
+            credits = credits.filter(movie_id=movie_id)
+        return self.get_drf_response(
+            request=request,
+            data=credits,
+            serializer_class=MovieCreditListSerializer,
+            many=True,
+            paginator=CustomPageNumberPagination(),
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Credit")
+    def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return one credit."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["object"],
+            serializer_class=MovieCreditListSerializer,
+        )
+
+    @validate_serializer_data(serializer_class=MovieCreditCreateSerializer)
+    def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Add a person to a movie."""
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=MovieCreditListSerializer,
+            status_code=HTTP_201_CREATED,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Credit")
+    @validate_serializer_data(serializer_class=MovieCreditUpdateSerializer)
+    def partial_update(
+        self,
+        request: DRFRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> DRFResponse:
+        """Change the role or the order of a credit."""
+        self.check_object_permissions(request, kwargs["object"])
+        return self.get_drf_response(
+            request=request,
+            data=kwargs["serializer"].save(),
+            serializer_class=MovieCreditListSerializer,
+        )
+
+    @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Credit")
+    def destroy(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Remove a person from a movie."""
+        credit: MovieCredit = kwargs["object"]
+        self.check_object_permissions(request, credit)
+        credit.delete()
+        return DRFResponse(status=HTTP_204_NO_CONTENT)

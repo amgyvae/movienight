@@ -7,7 +7,7 @@ urlpatterns = [
     path('admin/', admin.site.urls),
 
     path('api/', include('apps.users.urls')),
-    # path('api/', include('apps.movies.urls')),
+    path('api/movies/', include('apps.movies.urls')),
     # path('api/', include('apps.preferences.urls')),
     # path('api/', include('apps.rooms.urls')),
     # path('api/', include('apps.voting.urls')),
