@@ -6,15 +6,8 @@ from apps.users.models import Friendship, User
 
 @admin.register(User)
 class CustomUserAdmin(BaseUserAdmin):
-    list_display = (
-        "email",
-        "username",
-        "letterboxd_username",
-        "is_active",
-        "is_staff",
-        "created_at",
-    )
-    list_filter = ("is_active", "is_staff", "is_superuser")
+    list_display = ("email", "username", "letterboxd_username", "is_active", "is_staff", "created_at")
+    list_filter = ("is_active", "is_staff", "is_superuser", "created_at")
     search_fields = ("email", "username", "letterboxd_username")
     ordering = ("-created_at",)
     readonly_fields = ("created_at", "updated_at", "last_login")
@@ -23,20 +16,11 @@ class CustomUserAdmin(BaseUserAdmin):
     fieldsets = (
         (None, {"fields": ("email", "username", "password")}),
         ("Profile", {"fields": ("avatar", "letterboxd_username", "bio")}),
-        (
-            "Permissions",
-            {"fields": ("is_active", "is_staff", "is_superuser", "groups")},
-        ),
+        ("Permissions", {"fields": ("is_active", "is_staff", "is_superuser", "groups")}),
         ("Dates", {"fields": ("last_login", "created_at", "updated_at")}),
     )
     add_fieldsets = (
-        (
-            None,
-            {
-                "classes": ("wide",),
-                "fields": ("email", "username", "password1", "password2"),
-            },
-        ),
+        (None, {"classes": ("wide",), "fields": ("email", "username", "password1", "password2")}),
     )
 
 
