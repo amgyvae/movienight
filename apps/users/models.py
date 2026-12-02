@@ -1,7 +1,5 @@
 from typing import Any
 
-from django.db import models
-from django.utils.translation import gettext_lazy as _
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
@@ -9,15 +7,17 @@ from django.contrib.auth.models import (
 )
 from django.core.exceptions import ValidationError
 from django.db.models import (
-    PROTECT,
+    CASCADE,
     BooleanField,
     CharField,
     EmailField,
     ForeignKey,
     ImageField,
+    TextChoices,
     TextField,
     UniqueConstraint,
 )
+from django.utils.translation import gettext_lazy as _
 
 from apps.core.models import AbstractBaseModel
 from apps.users.constants import LANGUAGE_MAX_LENGTH
@@ -36,11 +36,11 @@ class UserManager(BaseUserManager):
         """Create a regular user."""
         if not email:
             raise ValidationError(
-                message="Email field is required.", code="email_empty"
+                message=_("Email field is required."), code="email_empty"
             )
         if not username:
             raise ValidationError(
-                message="Username field is required.", code="username_empty"
+                message=_("Username field is required."), code="username_empty"
             )
 
         new_user: "User" = self.model(
@@ -77,55 +77,61 @@ class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
     USERNAME_MAX_LENGTH = 150
     LETTERBOXD_USERNAME_MAX_LENGTH = 150
 
-    class PreferredLanguage(models.TextChoices):
-        EN = 'en', _('English')
-        RU = 'ru', _('Russian')
-        KK = 'kk', _('Kazakh')
+    class PreferredLanguage(TextChoices):
+        """Languages a user can pick for the interface and emails."""
+
+        EN = "en", _("English")
+        RU = "ru", _("Russian")
+        KK = "kk", _("Kazakh")
 
     email = EmailField(
         max_length=EMAIL_MAX_LENGTH,
         unique=True,
         db_index=True,
-        verbose_name="Email address",
+        verbose_name=_("Email address"),
     )
     username = CharField(
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        verbose_name="Username",
+        verbose_name=_("Username"),
     )
     avatar = ImageField(
         upload_to="avatars/",
         null=True,
         blank=True,
-        verbose_name="Avatar",
+        verbose_name=_("Avatar"),
     )
     letterboxd_username = CharField(
         max_length=LETTERBOXD_USERNAME_MAX_LENGTH,
         blank=True,
         default="",
-        verbose_name="Letterboxd username",
+        verbose_name=_("Letterboxd username"),
     )
     bio = TextField(
         blank=True,
         default="",
-        verbose_name="Bio",
+        verbose_name=_("Bio"),
     )
     # True if the user can open the admin panel
     is_staff = BooleanField(
         default=False,
-        verbose_name="Staff status",
+        verbose_name=_("Staff status"),
     )
     # True if the user can log in
     is_active = BooleanField(
         default=True,
-        verbose_name="Active",
+        verbose_name=_("Active"),
     )
-    preferred_language = models.CharField(
+    preferred_language = CharField(
         max_length=LANGUAGE_MAX_LENGTH,
         choices=PreferredLanguage.choices,
         default=PreferredLanguage.EN,
+        verbose_name=_("Preferred language"),
     )
-    is_email_verified = models.BooleanField(default=False)
+    is_email_verified = BooleanField(
+        default=False,
+        verbose_name=_("Email verified"),
+    )
 
     USERNAME_FIELD = "email"
     REQUIRED_FIELDS = ["username"]
@@ -134,8 +140,8 @@ class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
     class Meta:
         """Meta data for the table."""
 
-        verbose_name = "User"
-        verbose_name_plural = "Users"
+        verbose_name = _("User")
+        verbose_name_plural = _("Users")
 
     def __str__(self) -> str:
         return self.username
@@ -154,34 +160,35 @@ class Friendship(AbstractBaseModel):
     STATUS_ACCEPTED = "accepted"
     STATUS_REJECTED = "rejected"
     STATUS_CHOICES = (
-        (STATUS_PENDING, "Pending"),
-        (STATUS_ACCEPTED, "Accepted"),
-        (STATUS_REJECTED, "Rejected"),
+        (STATUS_PENDING, _("Pending")),
+        (STATUS_ACCEPTED, _("Accepted")),
+        (STATUS_REJECTED, _("Rejected")),
     )
 
     from_user = ForeignKey(
         to=User,
-        on_delete=PROTECT,
+        on_delete=CASCADE,
         related_name="sent_friendships",
-        verbose_name="Sender",
+        verbose_name=_("Sender"),
     )
     to_user = ForeignKey(
         to=User,
-        on_delete=PROTECT,
+        on_delete=CASCADE,
         related_name="received_friendships",
-        verbose_name="Receiver",
+        verbose_name=_("Receiver"),
     )
     status = CharField(
         max_length=STATUS_MAX_LENGTH,
         choices=STATUS_CHOICES,
         default=STATUS_PENDING,
-        verbose_name="Status",
+        verbose_name=_("Status"),
     )
+
     class Meta:
         """Meta data for the table."""
 
-        verbose_name = "Friendship"
-        verbose_name_plural = "Friendships"
+        verbose_name = _("Friendship")
+        verbose_name_plural = _("Friendships")
         constraints = [
             UniqueConstraint(
                 fields=("from_user", "to_user"),
@@ -193,7 +200,7 @@ class Friendship(AbstractBaseModel):
         """Do not allow sending a friend request to yourself."""
         if self.from_user == self.to_user:
             raise ValidationError(
-                message="You cannot send a friend request to yourself.",
+                message=_("You cannot send a friend request to yourself."),
                 code="self_friendship",
             )
 

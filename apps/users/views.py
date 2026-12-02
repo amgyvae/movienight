@@ -1,7 +1,9 @@
 from rest_framework import filters, generics, status, viewsets
+from rest_framework.decorators import action
 from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.request import Request
 from rest_framework.response import Response
+from rest_framework.serializers import BaseSerializer
 from rest_framework.views import APIView
 from rest_framework_simplejwt.exceptions import InvalidToken, TokenError
 from rest_framework_simplejwt.serializers import TokenRefreshSerializer
@@ -13,6 +15,8 @@ from django.db.models import Q
 from django.utils.translation import gettext as _
 
 from apps.core.constants import RateLimitScope, RatePeriod
+from apps.core.decorators import find_queryset_object_by_query_pk, validate_serializer_data
+from apps.core.mixins import DRFResponseMixin
 from apps.core.ratelimit import rate_limit
 from apps.users.constants import PURPOSE_VERIFY_EMAIL
 from apps.users.models import Friendship, User
@@ -20,7 +24,8 @@ from apps.users.permissions import (
     IsEmailVerified, IsFriendshipParticipant, IsFriendshipReceiver, IsOwnerOrAdmin,
 )
 from apps.users.serializers import (
-    FriendshipSerializer, MeSerializer, PublicUserSerializer, RegisterSerializer,
+    FriendshipSerializer, LogoutSerializer, MeSerializer, OtpCodeSerializer,
+    PublicUserSerializer, RegisterSerializer,
 )
 from apps.users.services.friends import get_friend_ids
 from apps.users.services.otp import OtpLockedError, issue_otp, verify_otp
@@ -63,44 +68,46 @@ class RedisTokenRefreshView(TokenRefreshView):
     serializer_class = RedisTokenRefreshSerializer
 
 
-class LogoutView(APIView):
+class LogoutView(DRFResponseMixin, APIView):
     permission_classes = [IsAuthenticated]
 
-    def post(self, request: Request) -> Response:
+    @validate_serializer_data(LogoutSerializer)
+    def post(self, request: Request, serializer: BaseSerializer) -> Response:
         try:
-            blacklist_refresh(RefreshToken(request.data.get('refresh', '')))
+            blacklist_refresh(RefreshToken(serializer.validated_data['refresh']))
         except TokenError:
-            return Response({'detail': _('Invalid token.')}, status=status.HTTP_400_BAD_REQUEST)
-        return Response(status=status.HTTP_204_NO_CONTENT)
+            return self.error_response(_('Invalid token.'))
+        return self.no_content_response()
 
 
-class RequestOtpView(APIView):
+class RequestOtpView(DRFResponseMixin, APIView):
     permission_classes = [IsAuthenticated]
 
     @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=3, per=RatePeriod.MINUTE)
     def post(self, request: Request) -> Response:
         issue_otp(request.user.pk, PURPOSE_VERIFY_EMAIL)
         send_otp_email.delay(request.user.pk, PURPOSE_VERIFY_EMAIL)
-        return Response(status=status.HTTP_202_ACCEPTED)
+        return self.success_response(code=status.HTTP_202_ACCEPTED)
 
 
-class VerifyEmailView(APIView):
+class VerifyEmailView(DRFResponseMixin, APIView):
     permission_classes = [IsAuthenticated]
 
     @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=5, per=RatePeriod.MINUTE)
-    def post(self, request: Request) -> Response:
-        code = str(request.data.get('code', ''))
+    @validate_serializer_data(OtpCodeSerializer)
+    def post(self, request: Request, serializer: BaseSerializer) -> Response:
+        code = serializer.validated_data['code']
         try:
             valid = verify_otp(request.user.pk, PURPOSE_VERIFY_EMAIL, code)
         except OtpLockedError:
-            return Response(
-                {'detail': _('Too many wrong attempts. Request a new code.')},
-                status=status.HTTP_429_TOO_MANY_REQUESTS,
+            return self.error_response(
+                _('Too many wrong attempts. Request a new code.'),
+                code=status.HTTP_429_TOO_MANY_REQUESTS,
             )
         if not valid:
-            return Response({'detail': _('Invalid or expired code.')}, status=status.HTTP_400_BAD_REQUEST)
+            return self.error_response(_('Invalid or expired code.'))
         User.objects.filter(pk=request.user.pk).update(is_email_verified=True)
-        return Response({'detail': _('Email verified.')})
+        return self.success_response({'detail': _('Email verified.')})
 
 
 class MeView(generics.RetrieveUpdateDestroyAPIView):
@@ -125,7 +132,7 @@ class UserViewSet(viewsets.ModelViewSet):
         return MeSerializer if self.request.user.is_staff else PublicUserSerializer
 
 
-class FriendshipViewSet(viewsets.ModelViewSet):
+class FriendshipViewSet(DRFResponseMixin, viewsets.ModelViewSet):
     serializer_class = FriendshipSerializer
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
@@ -138,7 +145,7 @@ class FriendshipViewSet(viewsets.ModelViewSet):
     def get_permissions(self):
         if self.action == 'create':
             classes = [IsAuthenticated, IsEmailVerified]
-        elif self.action in ('update', 'partial_update'):
+        elif self.action in ('update', 'partial_update', 'accept', 'reject'):
             classes = [IsAuthenticated, IsFriendshipReceiver]
         else:
             classes = [IsAuthenticated, IsFriendshipParticipant]
@@ -152,10 +159,24 @@ class FriendshipViewSet(viewsets.ModelViewSet):
         friendship = serializer.save(from_user=self.request.user, status=Friendship.STATUS_PENDING)
         transaction.on_commit(lambda: notify_friend_request.delay(friendship.pk))
 
+    @action(detail=True, methods=['post'])
+    @find_queryset_object_by_query_pk()
+    def accept(self, request: Request, pk: str = None, obj: Friendship = None) -> Response:
+        obj.status = Friendship.STATUS_ACCEPTED
+        obj.save(update_fields=['status'])
+        return self.success_response(self.get_serializer(obj).data)
+
+    @action(detail=True, methods=['post'])
+    @find_queryset_object_by_query_pk()
+    def reject(self, request: Request, pk: str = None, obj: Friendship = None) -> Response:
+        obj.status = Friendship.STATUS_REJECTED
+        obj.save(update_fields=['status'])
+        return self.success_response(self.get_serializer(obj).data)
+
 
 class FriendsListView(generics.ListAPIView):
     serializer_class = PublicUserSerializer
     permission_classes = [IsAuthenticated]
 
     def get_queryset(self):
-        return User.objects.filter(pk__in=get_friend_ids(self.request.user.pk))
+        return User.objects.filter(pk__in=get_friend_ids(self.request.user.pk)).order_by('username')

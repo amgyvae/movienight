@@ -5,7 +5,7 @@ from django.core.cache import cache
 
 
 def get_or_set(key: str, ttl: int, factory: Callable[[], Any]) -> Any:
-    """Get value from cache or set it if not exists"""
+    """Return the cached value or compute it with factory() and cache it for ttl seconds."""
     value = cache.get(key)
     if value is None:
         value = factory()
@@ -14,6 +14,5 @@ def get_or_set(key: str, ttl: int, factory: Callable[[], Any]) -> Any:
 
 
 def invalidate(*keys: str) -> None:
-    """Delete one or more keys from cache"""
+    """Delete one or more keys from the cache."""
     cache.delete_many(keys)
-    

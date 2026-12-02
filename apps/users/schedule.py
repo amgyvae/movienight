@@ -5,8 +5,8 @@ BEAT_SCHEDULE = {
         'task': 'apps.users.tasks.delete_stale_friend_requests',
         'schedule': crontab(hour=3, minute=0),
     },
-    'users_purge_unverified_accounts': {
+    'users-purge-unverified-accounts': {
         'task': 'apps.users.tasks.purge_unverified_accounts',
         'schedule': crontab(hour=3, minute=30),
-    }
+    },
 }
