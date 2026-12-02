@@ -1,0 +1,11 @@
+<a class="ticket" href="{% url 'web:room' room.code %}">
+  <div class="ticket__main">
+    <span class="status status--{{ room.status }}">{{ room.get_status_display }}</span>
+    <h3 class="ticket__name">{{ room.name }}</h3>
+    <p class="ticket__meta">Хозяин: {{ room.owner }}. Участников: {{ room.member_count }}</p>
+  </div>
+  <div class="ticket__stub" aria-label="Код комнаты {{ room.code }}">
+    <span class="ticket__label">Код</span>
+    <span class="ticket__code">{{ room.code }}</span>
+  </div>
+</a>

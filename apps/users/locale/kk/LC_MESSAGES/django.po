@@ -1,0 +1,58 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: Movie Night\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-02 16:06+0500\n"
+"PO-Revision-Date: 2026-12-02 16:30+0500\n"
+"Last-Translator: Movie Night Team\n"
+"Language-Team: Kazakh\n"
+"Language: kk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: models.py:81
+msgid "English"
+msgstr "Ағылшын"
+
+#: models.py:82
+msgid "Russian"
+msgstr "Орыс"
+
+#: models.py:83
+msgid "Kazakh"
+msgstr "Қазақ"
+
+#: serializers.py:87
+msgid "You cannot add yourself as a friend."
+msgstr "Өзіңізді дос ретінде қоса алмайсыз."
+
+#: serializers.py:93
+msgid "A friend request already exists."
+msgstr "Достыққа сұраныс бұрыннан бар."
+
+#: serializers.py:98
+msgid "Status can only be accepted or rejected."
+msgstr "Мәртебе тек «қабылданды» немесе «қабылданбады» болуы мүмкін."
+
+#: tasks.py:24
+msgid "Your Movie Night verification code"
+msgstr "Movie Night растау кодыңыз"
+
+#: tasks.py:25
+#, python-format
+msgid "Your code: %(code)s. It expires in %(minutes)d minutes."
+msgstr "Сіздің кодыңыз: %(code)s. Ол %(minutes)d минуттан кейін жарамсыз болады."
+
+#: tasks.py:39
+msgid "New friend request"
+msgstr "Жаңа достық сұранысы"
+
+#: tasks.py:40
+#, python-format
+msgid "%(name)s wants to be your friend on Movie Night."
+msgstr "%(name)s Movie Night-та сізбен дос болғысы келеді."
+
+msgid "Invalid or expired code."
+msgstr "Код дұрыс емес немесе мерзімі өткен."

@@ -1,0 +1,4 @@
+{% load web_extras %}<div class="poster" style="--h:{{ movie.id|hue }}">
+  <span class="poster__fallback">{{ movie.title|initials }}</span>
+  {% if movie.full_poster_url %}<img src="{{ movie.full_poster_url }}" alt="Постер: {{ movie.title }}" loading="lazy" onerror="this.remove()">{% endif %}
+</div>

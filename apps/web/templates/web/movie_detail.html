@@ -1,0 +1,23 @@
+{% extends 'web/base.html' %}
+{% load web_extras %}
+{% block title %}{{ movie.title }}. Movie Night{% endblock %}
+{% block content %}
+<a class="back" href="{% url 'web:movies' %}">Все фильмы</a>
+<article class="detail">
+  <div class="detail__poster">{% include 'web/_poster.html' %}</div>
+  <div class="detail__body">
+    <h1>{{ movie.title }}</h1>
+    {% if movie.original_title and movie.original_title != movie.title %}<p class="orig">{{ movie.original_title }}</p>{% endif %}
+    <p class="chips">
+      {% if movie.year %}<span class="chip">{{ movie.year }}</span>{% endif %}
+      {% if movie.runtime %}<span class="chip">{{ movie.runtime|runtime_text }}</span>{% endif %}
+      {% if movie.tmdb_rating %}<span class="chip chip--rate">★ {{ movie.tmdb_rating|floatformat:1 }}</span>{% endif %}
+      {% for g in movie.genres.all %}<a class="chip chip--link" href="{% url 'web:movies' %}?genre={{ g.id }}">{{ g.name }}</a>{% endfor %}
+    </p>
+    {% if movie.overview %}<p class="overview">{{ movie.overview }}</p>{% else %}<p class="empty">Описания пока нет.</p>{% endif %}
+    {% if directors %}<p class="credit"><b>Режиссёр:</b> {% for p in directors %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if cast %}<p class="credit"><b>В ролях:</b> {% for p in cast %}{{ p.name }}{% if not forloop.last %}, {% endif %}{% endfor %}</p>{% endif %}
+    {% if request.user.is_staff %}<p><a class="btn-ghost" href="{% url 'admin:movies_movie_change' movie.pk %}">Изменить в админке</a></p>{% endif %}
+  </div>
+</article>
+{% endblock %}
