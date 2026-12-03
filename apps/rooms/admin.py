@@ -1,6 +1,9 @@
-from django.contrib.admin import ModelAdmin, TabularInline, register
+from django.contrib.admin import ModelAdmin, TabularInline, action, display, register
+from django.db.models import Count, QuerySet
+from django.http import HttpRequest
 from django.utils.translation import gettext_lazy
 
+from apps.rooms.caches import RoomCardCacheAccessor
 from apps.rooms.models import Room, RoomMember
 
 
@@ -27,6 +30,7 @@ class RoomAdmin(ModelAdmin):
         "code",
         "status",
         "owner",
+        "members_count",
         "created_at",
     )
     list_filter = ("status",)
@@ -42,6 +46,7 @@ class RoomAdmin(ModelAdmin):
         "updated_at",
     )
     inlines = (RoomMemberInline,)
+    actions = ("close_rooms",)
     fieldsets = (
         (
             gettext_lazy("General information"),
@@ -52,6 +57,26 @@ class RoomAdmin(ModelAdmin):
             {"fields": ("created_at", "updated_at")},
         ),
     )
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Room]:
+        """Count the members in the same query as the rooms."""
+        return super().get_queryset(request).annotate(members_total=Count("members"))
+
+    @display(description=gettext_lazy("Members"), ordering="members_total")
+    def members_count(self, obj: Room) -> int:
+        """Number of members of the room."""
+        return obj.members_total
+
+    @action(description=gettext_lazy("Close selected rooms"))
+    def close_rooms(self, request: HttpRequest, queryset: QuerySet[Room]) -> None:
+        """Set the finished status and forget the cached cards."""
+        room_ids: list[int] = list(queryset.values_list("id", flat=True))
+        Room.objects.filter(id__in=room_ids).update(status=Room.STATUS_FINISHED)
+        for room_id in room_ids:
+            RoomCardCacheAccessor.delete(room_id)
+        self.message_user(
+            request, gettext_lazy("Rooms closed: %(count)s") % {"count": len(room_ids)}
+        )
 
 
 @register(RoomMember)
