@@ -1,5 +1,6 @@
 from typing import Any
 
+from django.conf import settings
 from django.contrib.auth.models import (
     AbstractBaseUser,
     BaseUserManager,
@@ -7,24 +8,22 @@ from django.contrib.auth.models import (
 )
 from django.core.exceptions import ValidationError
 from django.db.models import (
-    CASCADE,
+    PROTECT,
     BooleanField,
     CharField,
     EmailField,
     ForeignKey,
     ImageField,
-    TextChoices,
     TextField,
     UniqueConstraint,
 )
-from django.utils.translation import gettext_lazy as _
+from django.utils.translation import gettext_lazy
 
 from apps.core.models import AbstractBaseModel
-from apps.users.constants import LANGUAGE_MAX_LENGTH
 
 
 class UserManager(BaseUserManager):
-    """Custom User Manager to create users and superusers."""
+    """Manager that creates users and superusers."""
 
     def create_user(
         self,
@@ -33,17 +32,18 @@ class UserManager(BaseUserManager):
         password: str,
         **kwargs: Any,
     ) -> "User":
-        """Create a regular user."""
+        """Create a regular user with a hashed password."""
         if not email:
             raise ValidationError(
-                message=_("Email field is required."), code="email_empty"
+                message=gettext_lazy("Email field is required."),
+                code="email_empty",
             )
         if not username:
             raise ValidationError(
-                message=_("Username field is required."), code="username_empty"
+                message=gettext_lazy("Username field is required."),
+                code="username_empty",
             )
-
-        new_user: "User" = self.model(
+        new_user: User = self.model(
             email=self.normalize_email(email).lower(),
             username=username,
             **kwargs,
@@ -66,71 +66,64 @@ class UserManager(BaseUserManager):
             password=password,
             is_staff=True,
             is_superuser=True,
+            is_email_verified=True,
             **kwargs,
         )
 
 
 class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
-    """Custom user model for the Movie Night app."""
+    """Custom user of the Movie Night app."""
 
     EMAIL_MAX_LENGTH = 254
     USERNAME_MAX_LENGTH = 150
     LETTERBOXD_USERNAME_MAX_LENGTH = 150
-
-    class PreferredLanguage(TextChoices):
-        """Languages a user can pick for the interface and emails."""
-
-        EN = "en", _("English")
-        RU = "ru", _("Russian")
-        KK = "kk", _("Kazakh")
+    PREFERRED_LANGUAGE_MAX_LENGTH = 2
 
     email = EmailField(
         max_length=EMAIL_MAX_LENGTH,
         unique=True,
         db_index=True,
-        verbose_name=_("Email address"),
+        verbose_name=gettext_lazy("Email address"),
     )
     username = CharField(
         max_length=USERNAME_MAX_LENGTH,
         unique=True,
-        verbose_name=_("Username"),
+        verbose_name=gettext_lazy("Username"),
     )
     avatar = ImageField(
         upload_to="avatars/",
         null=True,
         blank=True,
-        verbose_name=_("Avatar"),
+        verbose_name=gettext_lazy("Avatar"),
     )
     letterboxd_username = CharField(
         max_length=LETTERBOXD_USERNAME_MAX_LENGTH,
         blank=True,
         default="",
-        verbose_name=_("Letterboxd username"),
+        verbose_name=gettext_lazy("Letterboxd username"),
     )
     bio = TextField(
         blank=True,
         default="",
-        verbose_name=_("Bio"),
+        verbose_name=gettext_lazy("Bio"),
     )
-    # True if the user can open the admin panel
     is_staff = BooleanField(
         default=False,
-        verbose_name=_("Staff status"),
+        verbose_name=gettext_lazy("Staff status"),
     )
-    # True if the user can log in
     is_active = BooleanField(
         default=True,
-        verbose_name=_("Active"),
+        verbose_name=gettext_lazy("Active"),
     )
     preferred_language = CharField(
-        max_length=LANGUAGE_MAX_LENGTH,
-        choices=PreferredLanguage.choices,
-        default=PreferredLanguage.EN,
-        verbose_name=_("Preferred language"),
+        max_length=PREFERRED_LANGUAGE_MAX_LENGTH,
+        choices=settings.LANGUAGES,
+        default=settings.LANGUAGE_CODE,
+        verbose_name=gettext_lazy("Preferred language"),
     )
     is_email_verified = BooleanField(
         default=False,
-        verbose_name=_("Email verified"),
+        verbose_name=gettext_lazy("Email is verified"),
     )
 
     USERNAME_FIELD = "email"
@@ -138,57 +131,52 @@ class User(AbstractBaseUser, PermissionsMixin, AbstractBaseModel):
     objects = UserManager()
 
     class Meta:
-        """Meta data for the table."""
+        """Meta data of the table."""
 
-        verbose_name = _("User")
-        verbose_name_plural = _("Users")
+        verbose_name = gettext_lazy("User")
+        verbose_name_plural = gettext_lazy("Users")
 
     def __str__(self) -> str:
         return self.username
 
-    @property
-    def has_ratings(self) -> bool:
-        """Check if the user has any movie ratings."""
-        return self.ratings.exists()
-
 
 class Friendship(AbstractBaseModel):
-    """Friendship requests between users."""
+    """Friend request from one user to another."""
 
     STATUS_MAX_LENGTH = 20
     STATUS_PENDING = "pending"
     STATUS_ACCEPTED = "accepted"
     STATUS_REJECTED = "rejected"
     STATUS_CHOICES = (
-        (STATUS_PENDING, _("Pending")),
-        (STATUS_ACCEPTED, _("Accepted")),
-        (STATUS_REJECTED, _("Rejected")),
+        (STATUS_PENDING, gettext_lazy("Pending")),
+        (STATUS_ACCEPTED, gettext_lazy("Accepted")),
+        (STATUS_REJECTED, gettext_lazy("Rejected")),
     )
 
     from_user = ForeignKey(
         to=User,
-        on_delete=CASCADE,
+        on_delete=PROTECT,
         related_name="sent_friendships",
-        verbose_name=_("Sender"),
+        verbose_name=gettext_lazy("Sender"),
     )
     to_user = ForeignKey(
         to=User,
-        on_delete=CASCADE,
+        on_delete=PROTECT,
         related_name="received_friendships",
-        verbose_name=_("Receiver"),
+        verbose_name=gettext_lazy("Receiver"),
     )
     status = CharField(
         max_length=STATUS_MAX_LENGTH,
         choices=STATUS_CHOICES,
         default=STATUS_PENDING,
-        verbose_name=_("Status"),
+        verbose_name=gettext_lazy("Status"),
     )
 
     class Meta:
-        """Meta data for the table."""
+        """Meta data of the table."""
 
-        verbose_name = _("Friendship")
-        verbose_name_plural = _("Friendships")
+        verbose_name = gettext_lazy("Friendship")
+        verbose_name_plural = gettext_lazy("Friendships")
         constraints = [
             UniqueConstraint(
                 fields=("from_user", "to_user"),
@@ -196,16 +184,5 @@ class Friendship(AbstractBaseModel):
             )
         ]
 
-    def clean(self) -> None:
-        """Do not allow sending a friend request to yourself."""
-        if self.from_user == self.to_user:
-            raise ValidationError(
-                message=_("You cannot send a friend request to yourself."),
-                code="self_friendship",
-            )
-
     def __str__(self) -> str:
-        return (
-            f"{self.from_user.username} -> {self.to_user.username} "
-            f"({self.get_status_display()})"
-        )
+        return f"{self.from_user} -> {self.to_user} ({self.get_status_display()})"

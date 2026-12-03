@@ -1,4 +1,4 @@
-from settings.base import * # noqa
+from settings.base import *  # noqa: F403
 
 DEBUG = True
 
@@ -10,8 +10,10 @@ CSRF_TRUSTED_ORIGINS = [
 ]
 
 DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': 'db.sqlite3',
+    "default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": "db.sqlite3",
     }
 }
+
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"

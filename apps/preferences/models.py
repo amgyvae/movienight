@@ -1,260 +1,282 @@
 from django.conf import settings
+from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
-    CharField, 
-    DateField, 
-    ForeignKey, 
-    FloatField, 
-    IntegerField,
-    PositiveBigIntegerField,
-    FileField,
-    TextField, 
-    DateTimeField,
-    Model,
-    UniqueConstraint,
+    CASCADE,
     PROTECT,
     SET_NULL,
+    BooleanField,
+    CharField,
+    DateField,
+    FileField,
+    FloatField,
+    ForeignKey,
+    PositiveIntegerField,
+    TextField,
+    UniqueConstraint,
 )
+from django.utils.translation import gettext_lazy
 
-from apps.movies.models import Genre, Person, Movie
-
-
-MIN_RATING = 0.0
-MAX_RATING = 10.0
+from apps.core.models import AbstractBaseModel
+from apps.movies.models import Genre, Movie, Person
 
 
-class UserRating(Model):
+class UserRating(AbstractBaseModel):
+    """Rating of a movie by a user. normalized_rating is always from 0 to 10."""
 
     SOURCE_MAX_LEN = 20
     SOURCE_LETTERBOXD = "letterboxd"
     SOURCE_MANUAL = "manual"
     SOURCE_CHOICES = (
-        (SOURCE_LETTERBOXD, "Letterboxd"),
-        (SOURCE_MANUAL, "Manual"),
+        (SOURCE_LETTERBOXD, gettext_lazy("Letterboxd")),
+        (SOURCE_MANUAL, gettext_lazy("Manual")),
     )
+    MIN_RATING = 0.0
+    MAX_RATING = 10.0
+    LETTERBOXD_SCALE = 2  # Letterboxd uses stars from 0.5 to 5
 
     user = ForeignKey(
-        to = settings.AUTH_USER_MODEL,
-        on_delete = PROTECT,
-        related_name = 'ratings',
-        verbose_name = 'User',
+        to=settings.AUTH_USER_MODEL,
+        on_delete=CASCADE,
+        related_name="ratings",
+        verbose_name=gettext_lazy("User"),
     )
     movie = ForeignKey(
-        to = 'movies.Movie',
-        on_delete = PROTECT,
-        related_name = 'ratings',
-        verbose_name = 'Movie',
+        to=Movie,
+        on_delete=PROTECT,
+        related_name="ratings",
+        verbose_name=gettext_lazy("Movie"),
     )
     raw_rating = FloatField(
-        verbose_name = 'Raw rating',
+        verbose_name=gettext_lazy("Raw rating"),
     )
     normalized_rating = FloatField(
-        verbose_name = 'Normalized rating',
+        validators=[
+            MinValueValidator(MIN_RATING),
+            MaxValueValidator(MAX_RATING),
+        ],
+        verbose_name=gettext_lazy("Normalized rating"),
     )
     source = CharField(
-        max_length = SOURCE_MAX_LEN,
-        choices = SOURCE_CHOICES,
-        default = SOURCE_MANUAL,
-        verbose_name = 'Source',
-        )
+        max_length=SOURCE_MAX_LEN,
+        choices=SOURCE_CHOICES,
+        default=SOURCE_MANUAL,
+        verbose_name=gettext_lazy("Source"),
+    )
     watched_at = DateField(
-        null=True, 
+        null=True,
         blank=True,
-        verbose_name = 'Watched at'
-        )
+        verbose_name=gettext_lazy("Watched at"),
+    )
     review = TextField(
-        null=True, 
         blank=True,
-        verbose_name = 'Review'
-        )
+        default="",
+        verbose_name=gettext_lazy("Review"),
+    )
 
     class Meta:
+        """Meta data of the table."""
 
-        verbose_name = 'User rating'
-        verbose_name_plural = 'User ratings'
-
+        verbose_name = gettext_lazy("User rating")
+        verbose_name_plural = gettext_lazy("User ratings")
         constraints = [
             UniqueConstraint(
-            fields=("user", "movie"),
-            name="unique_user_movie_rating",
+                fields=("user", "movie"),
+                name="unique_user_movie_rating",
             ),
         ]
-        
+
     def __str__(self) -> str:
         return f"{self.user} - {self.movie}: {self.normalized_rating}"
 
+    @classmethod
+    def get_normalized_rating(cls, raw_rating: float, source: str) -> float:
+        """Convert the rating of the source to the scale from 0 to 10."""
+        if source == cls.SOURCE_LETTERBOXD:
+            return raw_rating * cls.LETTERBOXD_SCALE
+        return raw_rating
 
-class ImportJob(Model):
+
+class ImportJob(AbstractBaseModel):
+    """Upload of a ratings file that is processed by Celery."""
 
     STATUS_MAX_LEN = 20
-    STATUS_PENDING = 'pending'
-    STATUS_COMPLETED = 'completed'
-    STATUS_FAILED = 'falied'
+    STATUS_PENDING = "pending"
+    STATUS_PROCESSING = "processing"
+    STATUS_COMPLETED = "completed"
+    STATUS_FAILED = "failed"
     STATUS_CHOICES = (
-        (STATUS_PENDING, "Pending"),
-        (STATUS_COMPLETED, "Completted"),
-        (STATUS_FAILED, "Failed")
+        (STATUS_PENDING, gettext_lazy("Pending")),
+        (STATUS_PROCESSING, gettext_lazy("Processing")),
+        (STATUS_COMPLETED, gettext_lazy("Completed")),
+        (STATUS_FAILED, gettext_lazy("Failed")),
     )
 
     user = ForeignKey(
-        to = settings.AUTH_USER_MODEL, 
-        on_delete = PROTECT, 
-        related_name = 'import_jobs',
-        verbose_name = 'User',
+        to=settings.AUTH_USER_MODEL,
+        on_delete=CASCADE,
+        related_name="import_jobs",
+        verbose_name=gettext_lazy("User"),
     )
     source = CharField(
-        max_length = UserRating.SOURCE_MAX_LEN, 
-        choices = UserRating.SOURCE_CHOICES,
-        default = UserRating.SOURCE_LETTERBOXD,
-        verbose_name = 'Source',
+        max_length=UserRating.SOURCE_MAX_LEN,
+        choices=UserRating.SOURCE_CHOICES,
+        default=UserRating.SOURCE_LETTERBOXD,
+        verbose_name=gettext_lazy("Source"),
     )
     file = FileField(
-        upload_to = "imports/",
-        verbose_name = 'File',
+        upload_to="imports/",
+        verbose_name=gettext_lazy("File"),
     )
     status = CharField(
-        max_length = STATUS_MAX_LEN, 
-        choices = STATUS_CHOICES,
-        default = STATUS_PENDING,
-        verbose_name = 'Status', 
+        max_length=STATUS_MAX_LEN,
+        choices=STATUS_CHOICES,
+        default=STATUS_PENDING,
+        verbose_name=gettext_lazy("Status"),
     )
-    total = PositiveBigIntegerField(
-        default = 0,
-        verbose_name = 'Total rows', 
+    total = PositiveIntegerField(
+        default=0,
+        verbose_name=gettext_lazy("Total rows"),
     )
-    matched = PositiveBigIntegerField(
-        default = 0,
-        verbose_name = 'Matched rows'
+    matched = PositiveIntegerField(
+        default=0,
+        verbose_name=gettext_lazy("Matched rows"),
     )
-    failed = PositiveBigIntegerField(
-        default = 0,
-        verbose_name = 'Failed rows'
-    )
-    created_at = DateTimeField(
-        auto_now_add = 'True',
-        verbose_name = 'Created at'
+    failed = PositiveIntegerField(
+        default=0,
+        verbose_name=gettext_lazy("Failed rows"),
     )
 
-    class Meta: 
+    class Meta:
+        """Meta data of the table."""
 
-        verbose_name = 'Import job'
-        verbose_name_plural = 'Import jobs'
+        verbose_name = gettext_lazy("Import job")
+        verbose_name_plural = gettext_lazy("Import jobs")
 
-    def str(self) -> str:
-        return f"Imported #{self.pk} by {self.user} ({self.status})"
+    def __str__(self) -> str:
+        return f"Import #{self.id} by {self.user} ({self.get_status_display()})"
 
 
-class UnmatchedEntry(Model):
+class UnmatchedEntry(AbstractBaseModel):
+    """Row of an import file that was not matched with a movie of the catalog."""
 
-    TITLE_MAX_LENGTH = 255
+    TITLE_MAX_LEN = 255
 
     job = ForeignKey(
-        to = ImportJob, 
-        on_delete = PROTECT,
-        related_name = 'unmatched_entries',
-        verbose_name = 'Import job'
+        to=ImportJob,
+        on_delete=CASCADE,
+        related_name="unmatched_entries",
+        verbose_name=gettext_lazy("Import job"),
     )
     title = CharField(
-        max_length = TITLE_MAX_LENGTH,
-        verbose_name = 'Title'
+        max_length=TITLE_MAX_LEN,
+        verbose_name=gettext_lazy("Title"),
     )
-    year = IntegerField(
-        null = True, 
-        blank = True,
-        verbose_name = 'Year'
+    year = PositiveIntegerField(
+        null=True,
+        blank=True,
+        verbose_name=gettext_lazy("Year"),
     )
     raw_rating = FloatField(
-        null = True, 
-        blank = True,
-        verbose_name = 'Raw rating'
+        null=True,
+        blank=True,
+        verbose_name=gettext_lazy("Raw rating"),
     )
     resolved_movie = ForeignKey(
-        to = 'movies.Movie', 
-        on_delete = SET_NULL, 
-        null = True, 
-        blank = True,
-        related_name = 'unmatched_entries',
-        verbose_name = 'Resolved Movie',
+        to=Movie,
+        on_delete=SET_NULL,
+        null=True,
+        blank=True,
+        related_name="unmatched_entries",
+        verbose_name=gettext_lazy("Resolved movie"),
     )
 
-    class Meta: 
+    class Meta:
+        """Meta data of the table."""
 
-        verbose_name = 'Unmatched Entry'
-        verbose_name_plural = 'Unmatched Entries'
+        verbose_name = gettext_lazy("Unmatched entry")
+        verbose_name_plural = gettext_lazy("Unmatched entries")
 
     def __str__(self) -> str:
         return f"{self.title} ({self.year})"
 
 
-class TasteProfile(Model):
+class TasteProfile(AbstractBaseModel):
+    """How much a user likes a genre or a person: from -1 to 1."""
+
+    MIN_WEIGHT = -1.0
+    MAX_WEIGHT = 1.0
 
     user = ForeignKey(
-        to = settings.AUTH_USER_MODEL, 
-        on_delete = PROTECT, 
-        related_name = 'taste_profiles',
-        verbose_name = 'User'
+        to=settings.AUTH_USER_MODEL,
+        on_delete=CASCADE,
+        related_name="taste_profiles",
+        verbose_name=gettext_lazy("User"),
     )
     genre = ForeignKey(
-        to = 'movies.Genre', 
-        on_delete = PROTECT, 
-        null = True, 
-        blank = True,
-        related_name = 'taste_genre',
-        verbose_name = 'Genre'
+        to=Genre,
+        on_delete=PROTECT,
+        null=True,
+        blank=True,
+        related_name="taste_profiles",
+        verbose_name=gettext_lazy("Genre"),
     )
     person = ForeignKey(
-        to = 'movies.Genre', 
-        on_delete = PROTECT, 
-        null = True, 
-        blank = True,
-        related_name = 'taste_person',
-        verbose_name = 'Person'
+        to=Person,
+        on_delete=PROTECT,
+        null=True,
+        blank=True,
+        related_name="taste_profiles",
+        verbose_name=gettext_lazy("Person"),
     )
     weight = FloatField(
-        default = 0.0,
-        verbose_name = 'Weight',
-    )
-    updated_at = DateTimeField(
-        auto_now_add = True, 
-        verbose_name = 'Updated at'
+        default=0.0,
+        validators=[
+            MinValueValidator(MIN_WEIGHT),
+            MaxValueValidator(MAX_WEIGHT),
+        ],
+        verbose_name=gettext_lazy("Weight"),
     )
 
     class Meta:
+        """Meta data of the table."""
 
-        verbose_name = 'Taste Profile' 
-        verbose_name_plural = 'Taste Profiles'
+        verbose_name = gettext_lazy("Taste profile")
+        verbose_name_plural = gettext_lazy("Taste profiles")
 
     def __str__(self) -> str:
         return f"{self.user} - {self.genre or self.person}: {self.weight}"
 
 
-class WatchlistItem(Model):
+class WatchlistItem(AbstractBaseModel):
+    """Movie that a user wants to watch."""
 
     user = ForeignKey(
-        to = settings.AUTH_USER_MODEL,
-        on_delete = PROTECT, 
-        related_name = 'watchlist',
-        verbose_name = 'User', 
+        to=settings.AUTH_USER_MODEL,
+        on_delete=CASCADE,
+        related_name="watchlist",
+        verbose_name=gettext_lazy("User"),
     )
     movie = ForeignKey(
-        to = 'movies.Movie',
-        on_delete = PROTECT, 
-        related_name = 'watchlist_item',
-        verbose_name = 'Movie',
+        to=Movie,
+        on_delete=PROTECT,
+        related_name="watchlist_items",
+        verbose_name=gettext_lazy("Movie"),
     )
-    added_at = DateTimeField(
-        auto_now_add = True, 
-        verbose_name = 'Added at'
+    is_watched = BooleanField(
+        default=False,
+        verbose_name=gettext_lazy("Is watched"),
     )
 
-    class Meta: 
-        verbose_name = 'Watchlist item'
-        verbose_name_plural = 'Watchlist items'
+    class Meta:
+        """Meta data of the table."""
 
+        verbose_name = gettext_lazy("Watchlist item")
+        verbose_name_plural = gettext_lazy("Watchlist items")
         constraints = [
             UniqueConstraint(
-                fields = ("user", "movie"),
-                name = "unique_user_movie_watchlist"
-            )
+                fields=("user", "movie"),
+                name="unique_user_movie_watchlist",
+            ),
         ]
 
     def __str__(self) -> str:
