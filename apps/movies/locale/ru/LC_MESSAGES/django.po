@@ -1,0 +1,123 @@
+# Movie Night: movies app translations.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Actor"
+msgstr "Актёр"
+
+msgid "Date and time information"
+msgstr "Дата и время"
+
+msgid "Director"
+msgstr "Режиссёр"
+
+msgid "General information"
+msgstr "Общая информация"
+
+msgid "Genre"
+msgstr "Жанр"
+
+msgid "Genres"
+msgstr "Жанры"
+
+msgid "Known for"
+msgstr "Известен как"
+
+msgid "Movie"
+msgstr "Фильм"
+
+msgid "Movie credit"
+msgstr "Роль в фильме"
+
+msgid "Movie credits"
+msgstr "Роли в фильмах"
+
+msgid "Movies"
+msgstr "Фильмы"
+
+msgid "Name"
+msgstr "Название"
+
+msgid "Name (Kazakh)"
+msgstr "Название (казахский)"
+
+msgid "Name (Russian)"
+msgstr "Название (русский)"
+
+msgid "No poster"
+msgstr "Нет постера"
+
+msgid "Only staff members can change the movie catalog."
+msgstr "Изменять каталог фильмов могут только сотрудники."
+
+msgid "Only staff members can import movies from TMDB."
+msgstr "Импортировать фильмы из TMDB могут только сотрудники."
+
+msgid "Order"
+msgstr "Порядок"
+
+msgid "Original title"
+msgstr "Оригинальное название"
+
+msgid "Overview"
+msgstr "Описание"
+
+msgid "Overview (Kazakh)"
+msgstr "Описание (казахский)"
+
+msgid "Overview (Russian)"
+msgstr "Описание (русский)"
+
+msgid "People"
+msgstr "Люди"
+
+msgid "Person"
+msgstr "Человек"
+
+msgid "Popularity"
+msgstr "Популярность"
+
+msgid "Poster"
+msgstr "Постер"
+
+msgid "Poster path"
+msgstr "Путь к постеру"
+
+msgid "Rating and poster"
+msgstr "Рейтинг и постер"
+
+msgid "Role"
+msgstr "Роль"
+
+msgid "Runtime (minutes)"
+msgstr "Длительность (минуты)"
+
+msgid "TMDB ID"
+msgstr "TMDB ID"
+
+msgid "TMDB rating"
+msgstr "Рейтинг TMDB"
+
+msgid "The movie import has started."
+msgstr "Импорт фильма начался."
+
+msgid "This object is used by other data."
+msgstr "Этот объект используется другими данными."
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Title (Kazakh)"
+msgstr "Название (казахский)"
+
+msgid "Title (Russian)"
+msgstr "Название (русский)"
+
+msgid "Translations"
+msgstr "Переводы"
+
+msgid "Year"
+msgstr "Год"
