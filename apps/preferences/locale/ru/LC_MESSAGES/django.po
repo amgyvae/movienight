@@ -1,0 +1,161 @@
+msgid ""
+msgstr "Project-Id-Version: Movie Night\nLanguage: ru\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
+
+msgid "Another import is already running."
+msgstr "Другой импорт уже выполняется."
+
+msgid "Cancelled"
+msgstr "Отменён"
+
+msgid "Completed"
+msgstr "Завершён"
+
+msgid "Failed"
+msgstr "Ошибка"
+
+msgid "Failed rows"
+msgstr "Строк с ошибками"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Genre"
+msgstr "Жанр"
+
+msgid "Import job"
+msgstr "Задание импорта"
+
+msgid "Import jobs"
+msgstr "Задания импорта"
+
+msgid "Invalid CSV row"
+msgstr "Некорректная строка CSV"
+
+msgid "Is watched"
+msgstr "Просмотрено"
+
+msgid "Letterboxd"
+msgstr "Letterboxd"
+
+msgid "Manual"
+msgstr "Вручную"
+
+msgid "Matched rows"
+msgstr "Сопоставленных строк"
+
+msgid "Movie"
+msgstr "Фильм"
+
+msgid "Movie not found"
+msgstr "Фильм не найден"
+
+msgid "Multiple movies matched"
+msgstr "Найдено несколько подходящих фильмов"
+
+msgid "Normalized rating"
+msgstr "Нормализованная оценка"
+
+msgid "Only Letterboxd CSV imports are supported."
+msgstr "Поддерживается только импорт CSV из Letterboxd."
+
+msgid "Only administrators can write taste profiles."
+msgstr "Изменять профили вкусов могут только администраторы."
+
+msgid "Pending"
+msgstr "В очереди"
+
+msgid "Person"
+msgstr "Персона"
+
+msgid "Preferences"
+msgstr "Предпочтения"
+
+msgid "Processing"
+msgstr "Обрабатывается"
+
+msgid "Rating is outside the allowed range."
+msgstr "Оценка выходит за допустимые пределы."
+
+msgid "Raw rating"
+msgstr "Исходная оценка"
+
+msgid "Reason"
+msgstr "Причина"
+
+msgid "Resolved movie"
+msgstr "Сопоставленный фильм"
+
+msgid "Review"
+msgstr "Отзыв"
+
+msgid "Select exactly one genre or person."
+msgstr "Выберите только жанр или только персону."
+
+msgid "Source"
+msgstr "Источник"
+
+msgid "Status"
+msgstr "Статус"
+
+msgid "Taste profile"
+msgstr "Профиль вкуса"
+
+msgid "Taste profile recalculation queued."
+msgstr "Пересчёт профиля вкусов поставлен в очередь."
+
+msgid "Taste profiles"
+msgstr "Профили вкусов"
+
+msgid "The task queue is unavailable. Try again later."
+msgstr "Очередь задач недоступна. Попробуйте позже."
+
+msgid "This import cannot be edited in its current state."
+msgstr "Нельзя изменить импорт в текущем состоянии."
+
+msgid "This movie already has a rating."
+msgstr "У этого фильма уже есть оценка."
+
+msgid "This movie is already in your watchlist."
+msgstr "Этот фильм уже в вашем списке просмотра."
+
+msgid "Title"
+msgstr "Название"
+
+msgid "Total rows"
+msgstr "Всего строк"
+
+msgid "Unmatched entries"
+msgstr "Несопоставленные записи"
+
+msgid "Unmatched entry"
+msgstr "Несопоставленная запись"
+
+msgid "Upload a CSV file of at most 5 MB."
+msgstr "Загрузите CSV-файл размером не более 5 МБ."
+
+msgid "User"
+msgstr "Пользователь"
+
+msgid "User rating"
+msgstr "Оценка пользователя"
+
+msgid "User ratings"
+msgstr "Оценки пользователей"
+
+msgid "Watched at"
+msgstr "Дата просмотра"
+
+msgid "Watchlist item"
+msgstr "Элемент списка просмотра"
+
+msgid "Watchlist items"
+msgstr "Список просмотра"
+
+msgid "Weight"
+msgstr "Вес"
+
+msgid "Year"
+msgstr "Год"
+
+msgid "You can access only your own preferences."
+msgstr "Доступны только ваши собственные предпочтения."

@@ -80,8 +80,10 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the rooms of the current user."""
         rooms: QuerySet[Room] = (
-            self.queryset.filter(members__user=request.user)
-            .annotate(members_count=Count("members", distinct=True))
+            self.queryset.filter(
+                id__in=RoomMember.objects.filter(user=request.user).values("room_id")
+            )
+            .annotate(members_count=Count("members"))
             .order_by("-created_at")
         )
         return self.get_drf_response(

@@ -46,6 +46,7 @@ class UnmatchedEntryInline(TabularInline):
         "title",
         "year",
         "raw_rating",
+        "reason",
         "resolved_movie",
     )
 
@@ -89,6 +90,7 @@ class UnmatchedEntryAdmin(ModelAdmin):
         "title",
         "year",
         "raw_rating",
+        "reason",
         "resolved_movie",
         "job",
     )

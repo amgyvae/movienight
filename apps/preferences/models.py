@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from django.conf import settings
 from django.core.validators import MaxValueValidator, MinValueValidator
 from django.db.models import (
@@ -78,7 +80,7 @@ class UserRating(AbstractBaseModel):
 
         verbose_name = gettext_lazy("User rating")
         verbose_name_plural = gettext_lazy("User ratings")
-        constraints = [
+        constraints: ClassVar = [
             UniqueConstraint(
                 fields=("user", "movie"),
                 name="unique_user_movie_rating",
@@ -104,11 +106,13 @@ class ImportJob(AbstractBaseModel):
     STATUS_PROCESSING = "processing"
     STATUS_COMPLETED = "completed"
     STATUS_FAILED = "failed"
+    STATUS_CANCELLED = "cancelled"
     STATUS_CHOICES = (
         (STATUS_PENDING, gettext_lazy("Pending")),
         (STATUS_PROCESSING, gettext_lazy("Processing")),
         (STATUS_COMPLETED, gettext_lazy("Completed")),
         (STATUS_FAILED, gettext_lazy("Failed")),
+        (STATUS_CANCELLED, gettext_lazy("Cancelled")),
     )
 
     user = ForeignKey(
@@ -160,6 +164,25 @@ class UnmatchedEntry(AbstractBaseModel):
     """Row of an import file that was not matched with a movie of the catalog."""
 
     TITLE_MAX_LEN = 255
+    REASON_NOT_FOUND = "not_found"
+    REASON_AMBIGUOUS = "ambiguous"
+    REASON_INVALID = "invalid_row"
+    REASON_CHOICES = (
+        (REASON_NOT_FOUND, gettext_lazy("Movie not found")),
+        (REASON_AMBIGUOUS, gettext_lazy("Multiple movies matched")),
+        (REASON_INVALID, gettext_lazy("Invalid CSV row")),
+    )
+
+    reason = CharField(
+        max_length=30,
+        choices=REASON_CHOICES,
+        default=REASON_NOT_FOUND,
+        verbose_name=gettext_lazy("Reason"),
+    )
+    watched_at = DateField(
+        null=True, blank=True, verbose_name=gettext_lazy("Watched at")
+    )
+    review = TextField(blank=True, default="", verbose_name=gettext_lazy("Review"))
 
     job = ForeignKey(
         to=ImportJob,
@@ -272,7 +295,7 @@ class WatchlistItem(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Watchlist item")
         verbose_name_plural = gettext_lazy("Watchlist items")
-        constraints = [
+        constraints: ClassVar = [
             UniqueConstraint(
                 fields=("user", "movie"),
                 name="unique_user_movie_watchlist",

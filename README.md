@@ -175,6 +175,9 @@ celery -A settings beat -l info
 
 ## Проверка
 
+Документация реализованного API предпочтений, формата CSV, Redis и фоновых задач:
+[Preferences API](docs/preferences-api.md).
+
 ```bash
 python manage.py check
 python manage.py makemigrations --check   # No changes detected

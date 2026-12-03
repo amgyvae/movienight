@@ -1,0 +1,123 @@
+# Movie Night: movies app translations.
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: kk\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Actor"
+msgstr "Актер"
+
+msgid "Date and time information"
+msgstr "Күн мен уақыт"
+
+msgid "Director"
+msgstr "Режиссер"
+
+msgid "General information"
+msgstr "Жалпы ақпарат"
+
+msgid "Genre"
+msgstr "Жанр"
+
+msgid "Genres"
+msgstr "Жанрлар"
+
+msgid "Known for"
+msgstr "Белгілі"
+
+msgid "Movie"
+msgstr "Фильм"
+
+msgid "Movie credit"
+msgstr "Фильмдегі рөл"
+
+msgid "Movie credits"
+msgstr "Фильмдегі рөлдер"
+
+msgid "Movies"
+msgstr "Фильмдер"
+
+msgid "Name"
+msgstr "Атауы"
+
+msgid "Name (Kazakh)"
+msgstr "Атауы (қазақша)"
+
+msgid "Name (Russian)"
+msgstr "Атауы (орысша)"
+
+msgid "No poster"
+msgstr "Постер жоқ"
+
+msgid "Only staff members can change the movie catalog."
+msgstr "Фильмдер каталогын тек қызметкерлер өзгерте алады."
+
+msgid "Only staff members can import movies from TMDB."
+msgstr "TMDB-ден фильмдерді тек қызметкерлер импорттай алады."
+
+msgid "Order"
+msgstr "Реті"
+
+msgid "Original title"
+msgstr "Түпнұсқа атауы"
+
+msgid "Overview"
+msgstr "Сипаттама"
+
+msgid "Overview (Kazakh)"
+msgstr "Сипаттама (қазақша)"
+
+msgid "Overview (Russian)"
+msgstr "Сипаттама (орысша)"
+
+msgid "People"
+msgstr "Адамдар"
+
+msgid "Person"
+msgstr "Адам"
+
+msgid "Popularity"
+msgstr "Танымалдылық"
+
+msgid "Poster"
+msgstr "Постер"
+
+msgid "Poster path"
+msgstr "Постер жолы"
+
+msgid "Rating and poster"
+msgstr "Рейтинг және постер"
+
+msgid "Role"
+msgstr "Рөл"
+
+msgid "Runtime (minutes)"
+msgstr "Ұзақтығы (минут)"
+
+msgid "TMDB ID"
+msgstr "TMDB ID"
+
+msgid "TMDB rating"
+msgstr "TMDB рейтингі"
+
+msgid "The movie import has started."
+msgstr "Фильмді импорттау басталды."
+
+msgid "This object is used by other data."
+msgstr "Бұл нысанды басқа деректер пайдаланады."
+
+msgid "Title"
+msgstr "Атауы"
+
+msgid "Title (Kazakh)"
+msgstr "Атауы (қазақша)"
+
+msgid "Title (Russian)"
+msgstr "Атауы (орысша)"
+
+msgid "Translations"
+msgstr "Аудармалар"
+
+msgid "Year"
+msgstr "Жылы"
