@@ -1,49 +1,101 @@
-from django.contrib import admin
-from django.db.models import Count
+from django.contrib.admin import ModelAdmin, TabularInline, action, display, register
+from django.db.models import Count, QuerySet
+from django.http import HttpRequest
+from django.utils.translation import gettext_lazy
 
+from apps.rooms.caches import RoomCardCacheAccessor
 from apps.rooms.models import Room, RoomMember
 
 
-class RoomMemberInline(admin.TabularInline):
+class RoomMemberInline(TabularInline):
+    """Members shown inside the room page."""
+
     model = RoomMember
     extra = 0
-    fields = ("user", "is_ready", "joined_at")
-    readonly_fields=("joined_at",)
-
-@admin.register(Room)
-class RoomAdmin(admin.ModelAdmin):
-    list_display = ("name", "code", "status", "owner", "members_count", "created_at")
-    list_filter =("status", "created_at")
-    search_fields = ("name", "code", "owner__username")
-    readonly_fields=("code", "created_at")
-    fieldsets=(
-        ("Комната", {"fields": ("name", "owner","status")}),
-        ("Служебное", {"fields":("code", "created_at")}),
+    fields = (
+        "user",
+        "is_ready",
+        "created_at",
     )
-    ordering = ("-created_at",)
-    date_hierarchy = "created_at"
-    list_per_page = 20
-    inlines=[RoomMemberInline]
-    actions = ["close_rooms"]
-    
-    def get_queryset(self, request):
-        queryset = super().get_queryset(request)
-        return queryset.select_related("owner").annotate(
-            members_total=Count("members")
-        )
-    @admin.display(description="Участников", ordering="members_total")
-    def members_count(self, obj:Room) -> int:
+    readonly_fields = ("created_at",)
+
+
+@register(Room)
+class RoomAdmin(ModelAdmin):
+    """Room model admin configuration class."""
+
+    list_display = (
+        "id",
+        "name",
+        "code",
+        "status",
+        "owner",
+        "members_count",
+        "created_at",
+    )
+    list_filter = ("status",)
+    search_fields = (
+        "name",
+        "code",
+        "owner__username",
+    )
+    list_select_related = ("owner",)
+    readonly_fields = (
+        "code",
+        "created_at",
+        "updated_at",
+    )
+    inlines = (RoomMemberInline,)
+    actions = ("close_rooms",)
+    fieldsets = (
+        (
+            gettext_lazy("General information"),
+            {"fields": ("name", "owner", "code", "status")},
+        ),
+        (
+            gettext_lazy("Date and time information"),
+            {"fields": ("created_at", "updated_at")},
+        ),
+    )
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Room]:
+        """Count the members in the same query as the rooms."""
+        return super().get_queryset(request).annotate(members_total=Count("members"))
+
+    @display(description=gettext_lazy("Members"), ordering="members_total")
+    def members_count(self, obj: Room) -> int:
+        """Number of members of the room."""
         return obj.members_total
 
-    @admin.action(description="Закрыть выбранные комнаты")
-    def close_rooms(self, request, queryset):
-        updated = queryset.order_by().update(status="finished")
-        self.message_user(request, f"Закрыто комнат: {updated}")
+    @action(description=gettext_lazy("Close selected rooms"))
+    def close_rooms(self, request: HttpRequest, queryset: QuerySet[Room]) -> None:
+        """Set the finished status and forget the cached cards."""
+        room_ids: list[int] = list(queryset.values_list("id", flat=True))
+        Room.objects.filter(id__in=room_ids).update(status=Room.STATUS_FINISHED)
+        for room_id in room_ids:
+            RoomCardCacheAccessor.delete(room_id)
+        self.message_user(
+            request, gettext_lazy("Rooms closed: %(count)s") % {"count": len(room_ids)}
+        )
 
-@admin.register(RoomMember)
-class RoomMemberAdmin(admin.ModelAdmin):
-    list_display = ("user", "room", "is_ready", "joined_at")
-    list_filter = ("is_ready", "room__status")
-    search_fields = ("user__username", "room__name", "room__code")
-    list_select_related=("user", "room")
-    ordering = ("-joined_at",)
+
+@register(RoomMember)
+class RoomMemberAdmin(ModelAdmin):
+    """RoomMember model admin configuration class."""
+
+    list_display = (
+        "id",
+        "room",
+        "user",
+        "is_ready",
+        "created_at",
+    )
+    list_filter = ("is_ready",)
+    search_fields = (
+        "room__name",
+        "user__username",
+    )
+    list_select_related = (
+        "room",
+        "user",
+    )

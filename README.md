@@ -28,7 +28,7 @@
 5. [Архитектура](#архитектура)
 6. [Быстрый старт](#быстрый-старт)
 7. [Настройки и переменные окружения](#настройки-и-переменные-окружения)
-8. [Тесты](#тесты)
+8. [Проверка](#проверка)
 9. [Структура проекта](#структура-проекта)
 
 ---
@@ -90,22 +90,22 @@
 
 <img src="docs/screenshots/admin-dashboard.png" alt="Админка Movie Night" width="820">
 
-Адреса после запуска: `/` главная, `/movies/` каталог, `/rooms/` комнаты (staff), `/admin/` админка.
+Адреса после запуска: `/` главная, `/movies/` каталог, `/rooms/` комнаты (staff), `/en/admin/` админка (`/ru/admin/`, `/kk/admin/` на других языках). API живёт под `/api/<приложение>/v1/...`, например `/api/users/v1/users/login`.
 
 > На скриншотах сайта показаны демонстрационные данные.
 
 ## Команда
 
-Проект сделан командой из пяти человек в рамках курса Django (endterm). Каждый отвечает за своё приложение: модели, API, права доступа, Redis, Celery, переводы и тесты.
+Проект сделан командой из пяти человек в рамках курса Django (endterm). Каждый отвечает за своё приложение: модели, API, права доступа, Redis, Celery и переводы.
 
 **Team Lead:** Sharipzhan Margulan
 **Backend Developers:** Nuray Aitbazar, Diana Beisenbayeva, Amina Yegenberdiyeva, Eraly Amankulov
 
 | Участник | Роль | Что сделал |
 |---|---|---|
-| **Sharipzhan Margulan** | Team Lead | Инфраструктура проекта (`core`): настройки и окружения, Redis-клиент и кэш, декоратор rate limit, middleware языка, Celery и Beat. Приложение `users`: регистрация, вход, JWT, одноразовые коды, друзья, права, тесты. Админка на Jazzmin и мини-сайт. Сборка проекта и слияние веток. |
-| **Nuray Aitbazar** | Backend Developer | Приложение `movies`: API, права, Redis, Celery-задачи, импорт из TMDB, переводы, тесты. В `preferences` создала начальные модели. |
-| **Amina Yegenberdiyeva** | Backend Developer | Приложение `preferences`: оценки, список «посмотреть позже», импорт из Letterboxd, профиль вкуса, API, права, Celery, тесты. В `movies` создала начальные модели. |
+| **Sharipzhan Margulan** | Team Lead | Инфраструктура проекта (`core`): настройки и окружения, декораторы для ViewSet, ответ и пагинация, свой декоратор rate limit на Redis, Celery и Beat. Приложение `users`: регистрация, вход, JWT, одноразовые коды, чёрный список токенов, язык пользователя в Redis и middleware, друзья, права, переводы. Админка на Jazzmin и мини-сайт. Сборка проекта и слияние веток. |
+| **Nuray Aitbazar** | Backend Developer | Приложение `movies`: API, права, Redis, Celery-задачи, импорт из TMDB, переводы. В `preferences` создала начальные модели. |
+| **Amina Yegenberdiyeva** | Backend Developer | Приложение `preferences`: оценки, список «посмотреть позже», импорт из Letterboxd, профиль вкуса, API, права, Celery. В `movies` создала начальные модели. |
 | **Diana Beisenbayeva** | Backend Developer | Приложение `rooms`: комнаты, участники, код доступа, приглашения, закрытие устаревших комнат. |
 | **Eraly Amankulov** | Backend Developer | Приложение `voting`: сессии голосования, кандидаты, голоса, результаты, раунды. |
 
@@ -113,7 +113,7 @@
 
 | Приложение | Отвечает за |
 |---|---|
-| `core` | Общее для всех: базовые модели, подключение к Redis, кэш, ограничение частоты, определение языка, константы |
+| `core` | Общее для всех: базовая модель, декораторы для ViewSet, ответ и пагинация, ограничение частоты, демо-данные |
 | `users` | Пользователи, аутентификация, друзья |
 | `movies` | Каталог: фильмы, жанры, люди |
 | `preferences` | Оценки, список желаемого, импорт, профиль вкуса |
@@ -121,7 +121,7 @@
 | `voting` | Голосование и результаты |
 | `web` | Мини-сайт для просмотра данных |
 
-**Стек:** Django 5.2, Django REST Framework, SimpleJWT, django-redis, Celery и Celery Beat, django-modeltranslation, Pillow, python-decouple, django-jazzmin, pytest-django и fakeredis для тестов.
+**Стек:** Django 5.2, Django REST Framework, SimpleJWT, django-redis, Celery и Celery Beat, Pillow, python-decouple, django-jazzmin, ruff. Переводы данных (названия фильмов и жанров) хранятся в колонках `*_ru` и `*_kk`, переводы интерфейса в файлах `locale/`.
 
 ## Быстрый старт
 
@@ -137,13 +137,15 @@ pip install -r requirements/dev.txt
 
 # 2. Переменные окружения (файл settings/.env, см. раздел ниже)
 
-# 3. Запустить Redis (любой способ, например Docker)
-docker compose up -d
+# 3. Запустить Redis (один раз установить)
+brew install redis && brew services start redis   # macOS
+# sudo apt install redis-server && sudo service redis-server start   # Ubuntu / WSL
+redis-cli ping   # PONG
 
 # 4. База и данные
 python manage.py migrate
 python manage.py createsuperuser
-python manage.py seed_demo          # демо-данные: фильмы, пользователи, комнаты
+python manage.py seed_demo          # демо-данные: комната DEMO26, пароль всех пользователей Movie12345!
 
 # 5. Сервер
 python manage.py runserver
@@ -156,30 +158,34 @@ celery -A settings worker -l info
 celery -A settings beat -l info
 ```
 
-Откройте http://127.0.0.1:8000/. Чтобы увидеть комнаты и голосования, войдите в `/admin/` под суперпользователем и вернитесь на сайт.
+Откройте http://127.0.0.1:8000/. Чтобы увидеть комнаты и голосования, войдите в `/en/admin/` под суперпользователем и вернитесь на сайт.
 
 ## Настройки и переменные окружения
 
-Секреты лежат в `settings/.env` (в репозиторий не попадает). Все переменные начинаются с префикса `MOVIENIGHT_`, чтобы не конфликтовать с другими проектами.
+Секреты лежат в `settings/.env` или `.env` в корне (в репозиторий не попадают). Все переменные начинаются с префикса `MOVIENIGHT_`, чтобы не конфликтовать с другими проектами.
 
 | Переменная | Для чего |
 |---|---|
 | `MOVIENIGHT_ENV_ID` | `local` или `prod`: выбирает `settings.env.local` или `settings.env.prod` |
 | `MOVIENIGHT_SECRET_KEY` | секретный ключ Django |
-| `MOVIENIGHT_REDIS_URL` | адрес Redis, например `redis://localhost:6379/1` |
+| `MOVIENIGHT_REDIS_URL` | адрес Redis (кеш и брокер Celery), например `redis://localhost:6379/0` |
+| `MOVIENIGHT_TMDB_API_KEY` | ключ TMDB для импорта фильмов (необязательно) |
 
 Порядок загрузки: `manage.py` → `settings/env/local.py` → `settings/base.py` → `settings/conf.py` → `settings/.env`.
 
-## Тесты
+## Проверка
 
 Документация реализованного API предпочтений, формата CSV, Redis и фоновых задач:
 [Preferences API](docs/preferences-api.md).
 
 ```bash
-pytest
+python manage.py check
+python manage.py makemigrations --check   # No changes detected
+ruff format apps settings
+ruff check apps settings
 ```
 
-Для Redis в тестах используется `fakeredis`, поэтому настоящий Redis для запуска тестов не нужен.
+Запросы к API проверяются в Postman по сценарию из руководства команды. Переводы обновляются командами `makemessages -l ru -l kk` и `compilemessages`.
 
 ## Структура проекта
 
@@ -187,8 +193,8 @@ pytest
 movienight/
 ├── manage.py
 ├── apps/
-│   ├── core/          # инфраструктура: Redis, кэш, rate limit, язык
-│   ├── users/         # пользователи, JWT, друзья
+│   ├── core/          # базовая модель, декораторы, пагинация, rate limit, seed_demo
+│   ├── users/         # пользователи, JWT, OTP, язык, друзья
 │   ├── movies/        # фильмы, жанры, люди
 │   ├── preferences/   # оценки, список желаемого, профиль вкуса
 │   ├── rooms/         # комнаты и участники
@@ -197,8 +203,8 @@ movienight/
 ├── settings/          # base.py, conf.py, jazzmin_conf.py, urls.py, celery.py
 │   └── env/           # local.py, prod.py
 ├── requirements/      # base.txt, dev.txt, prod.txt
-├── docs/screenshots/  # картинки для README
-└── docker-compose.yml
+├── locale/            # переводы строк из settings
+└── docs/screenshots/  # картинки для README
 ```
 
 ---

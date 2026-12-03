@@ -8,9 +8,12 @@ from rest_framework.decorators import action
 from rest_framework.exceptions import APIException
 from rest_framework.response import Response
 
-from apps.core.constants import RateLimitScope, RatePeriod
 from apps.core.paginators import CustomPageNumberPagination
-from apps.core.ratelimit import rate_limit
+from apps.core.ratelimit import (
+    PERIOD_MINUTE,
+    SCOPE_USER,
+    rate_limit,
+)
 from apps.preferences.caches import (
     CACHE_TTL,
     acquire_import_lock,
@@ -89,11 +92,11 @@ class RatingViewSet(OwnerQuerysetMixin, viewsets.ModelViewSet):
                 robust=True,
             )
 
-    @rate_limit(scope=RateLimitScope.USER, limit=30, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=30, period=PERIOD_MINUTE)
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
-    @rate_limit(scope=RateLimitScope.USER, limit=30, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=30, period=PERIOD_MINUTE)
     def partial_update(self, request, *args, **kwargs):
         return super().partial_update(request, *args, **kwargs)
 
@@ -126,7 +129,7 @@ class WatchlistViewSet(OwnerQuerysetMixin, viewsets.ModelViewSet):
             serializer.validate(serializer.validated_data)
             serializer.save(user=self.request.user)
 
-    @rate_limit(scope=RateLimitScope.USER, limit=30, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=30, period=PERIOD_MINUTE)
     def create(self, request, *args, **kwargs):
         return super().create(request, *args, **kwargs)
 
@@ -142,7 +145,7 @@ class ImportJobViewSet(
     serializer_class = ImportJobSerializer
     permission_classes = (ImportJobEditable,)
 
-    @rate_limit(scope=RateLimitScope.USER, limit=3, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=3, period=PERIOD_MINUTE)
     def create(self, request, *args, **kwargs):
         serializer = self.get_serializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -176,7 +179,7 @@ class ImportJobViewSet(
             raise QueueUnavailable from exc
 
     @action(detail=True, methods=("get",))
-    @rate_limit(scope=RateLimitScope.USER, limit=60, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=60, period=PERIOD_MINUTE)
     def progress(self, request, pk=None):
         job = self.get_object()
         data = cache.get(progress_key(job.pk))
@@ -193,7 +196,7 @@ class ImportJobViewSet(
         return Response(data)
 
     @action(detail=True, methods=("post",))
-    @rate_limit(scope=RateLimitScope.USER, limit=3, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=3, period=PERIOD_MINUTE)
     def retry(self, request, pk=None):
         job = self.get_object()
         token = acquire_import_lock(request.user.pk)
@@ -218,7 +221,7 @@ class ImportJobViewSet(
         return Response(self.get_serializer(job).data, status=status.HTTP_202_ACCEPTED)
 
     @action(detail=True, methods=("post",))
-    @rate_limit(scope=RateLimitScope.USER, limit=10, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=10, period=PERIOD_MINUTE)
     def cancel(self, request, pk=None):
         job = self.get_object()
         with transaction.atomic():
@@ -282,7 +285,7 @@ class TasteProfileViewSet(OwnerQuerysetMixin, viewsets.ModelViewSet):
             cache.delete(profile_key(self.request.user.pk))
 
     @action(detail=False, methods=("post",))
-    @rate_limit(scope=RateLimitScope.USER, limit=2, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=2, period=PERIOD_MINUTE)
     def recalculate(self, request):
         try:
             recalculate_taste_profile.delay(request.user.pk)

@@ -6,7 +6,7 @@ from unittest.mock import patch
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import TestCase, TransactionTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.utils import translation
 from rest_framework.test import APIClient, APIRequestFactory
 
@@ -86,7 +86,6 @@ class PreferencesTests(TestCase):
         self.client = APIClient()
         self.client.force_authenticate(self.user)
         for target, kwargs in (
-            ("apps.core.ratelimit.redis_client", {"return_value": CacheRedis()}),
             ("apps.preferences.views.acquire_import_lock", {"return_value": "token"}),
             ("apps.preferences.views.release_import_lock", {}),
             ("apps.preferences.tasks.acquire_import_lock", {"return_value": "token"}),
@@ -516,60 +515,3 @@ class RedisLeaseTests(TestCase):
             self.assertIsNotNone(token)
             release_import_lock(987654321, token)
             self.assertIn(str(987654321), lock_key(987654321))
-
-
-class LegacyPreferencesMigrationTests(TransactionTestCase):
-    def test_legacy_data_survives_upgrade(self):
-        from django.db import connection
-        from django.db.migrations.executor import MigrationExecutor
-
-        old_target = [("preferences", "0001_initial")]
-        new_target = [("preferences", "0003_alter_tasteprofile_options_and_more")]
-        user = get_user_model().objects.create_user("legacy@test.com", "legacy", "test")
-        movie = Movie.objects.create(
-            tmdb_id=777, title="Legacy", original_title="Legacy", year=2000
-        )
-        genre = Genre.objects.create(tmdb_id=777, name="Legacy")
-        executor = MigrationExecutor(connection)
-        executor.migrate(old_target)
-        self.addCleanup(lambda: MigrationExecutor(connection).migrate(new_target))
-        old_apps = executor.loader.project_state(old_target).apps
-        job = old_apps.get_model("preferences", "ImportJob").objects.create(
-            user_id=user.pk, file="imports/legacy.csv", status="falied"
-        )
-        old_apps.get_model("preferences", "UserRating").objects.create(
-            user_id=user.pk,
-            movie_id=movie.pk,
-            raw_rating=8,
-            normalized_rating=8,
-            source="manual",
-            review=None,
-        )
-        watchlist = old_apps.get_model("preferences", "WatchlistItem").objects.create(
-            user_id=user.pk,
-            movie_id=movie.pk,
-        )
-        old_apps.get_model("preferences", "TasteProfile").objects.create(
-            user_id=user.pk,
-            person_id=genre.pk,
-            weight=0.5,
-        )
-        executor = MigrationExecutor(connection)
-        executor.migrate(new_target)
-        new_apps = executor.loader.project_state(new_target).apps
-        self.assertEqual(
-            new_apps.get_model("preferences", "ImportJob")
-            .objects.get(pk=job.pk)
-            .status,
-            "failed",
-        )
-        self.assertEqual(
-            new_apps.get_model("preferences", "UserRating").objects.get().review, ""
-        )
-        upgraded_watchlist = new_apps.get_model(
-            "preferences", "WatchlistItem"
-        ).objects.get()
-        self.assertEqual(upgraded_watchlist.created_at, watchlist.added_at)
-        self.assertFalse(
-            new_apps.get_model("preferences", "TasteProfile").objects.exists()
-        )

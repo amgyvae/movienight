@@ -13,14 +13,18 @@ from rest_framework.status import (
 )
 from rest_framework.viewsets import ViewSet
 
-from apps.core.constants import RateLimitScope, RatePeriod
 from apps.core.decorators import (
     find_queryset_object_by_query_pk,
     validate_serializer_data,
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
-from apps.core.ratelimit import rate_limit
+from apps.core.ratelimit import (
+    PERIOD_MINUTE,
+    SCOPE_USER,
+    SCOPE_USER_OR_IP,
+    rate_limit,
+)
 from apps.movies.caches import (
     GenreListCacheAccessor,
     MovieDetailCacheAccessor,
@@ -217,7 +221,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     queryset = Movie.objects.prefetch_related("genres")
     permission_classes = (IsStaffOrReadOnly,)
 
-    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=30, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER_OR_IP, limit=30, period=PERIOD_MINUTE)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return movies page by page. Filters: ?search=, ?genre=, ?year=."""
         movies: QuerySet[Movie] = self.queryset.order_by("-popularity")
@@ -299,7 +303,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_path="popular",
         url_name="popular",
     )
-    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=20, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER_OR_IP, limit=20, period=PERIOD_MINUTE)
     def popular(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the most popular movies from Redis or from the database."""
         data: Optional[list[dict[str, Any]]] = PopularMoviesCacheAccessor.get()
@@ -315,7 +319,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_path="similar",
         url_name="similar",
     )
-    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=30, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER_OR_IP, limit=30, period=PERIOD_MINUTE)
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
     def similar(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return movies with the same genres."""
@@ -357,7 +361,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_name="import",
         permission_classes=(CanImportMovies,),
     )
-    @rate_limit(scope=RateLimitScope.USER, limit=2, per=RatePeriod.MINUTE)
+    @rate_limit(scope=SCOPE_USER, limit=2, period=PERIOD_MINUTE)
     @validate_serializer_data(serializer_class=MovieImportSerializer)
     def import_movie(
         self,

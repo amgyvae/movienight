@@ -1,66 +1,101 @@
-from django.contrib import admin
-from django.contrib.auth.admin import UserAdmin as BaseUserAdmin
-from django.utils.translation import gettext_lazy as _
+from django.contrib.admin import ModelAdmin, register
+from django.contrib.auth.admin import UserAdmin
+from django.utils.translation import gettext_lazy
 
 from apps.users.models import Friendship, User
 
 
-@admin.register(User)
-class CustomUserAdmin(BaseUserAdmin):
-    """Admin for the custom User model (the email is the login)."""
+@register(User)
+class CustomUserAdmin(UserAdmin):
+    """User model admin configuration class."""
 
     list_display = (
-        'email',
-        'username',
-        'preferred_language',
-        'is_email_verified',
-        'is_active',
-        'is_staff',
-        'created_at',
+        "id",
+        "email",
+        "username",
+        "preferred_language",
+        "is_email_verified",
+        "is_active",
+        "is_staff",
     )
     list_filter = (
-        'is_active',
-        'is_staff',
-        'is_superuser',
-        'is_email_verified',
-        'preferred_language',
-        'created_at',
+        "preferred_language",
+        "is_email_verified",
+        "is_active",
+        "is_staff",
     )
-    search_fields = ('email', 'username', 'letterboxd_username')
-    ordering = ('-created_at',)
-    readonly_fields = ('created_at', 'updated_at', 'last_login')
-    filter_horizontal = ('groups', 'user_permissions')
-
+    search_fields = (
+        "email",
+        "username",
+    )
+    ordering = ("-created_at",)
+    readonly_fields = (
+        "last_login",
+        "created_at",
+        "updated_at",
+    )
+    filter_horizontal = (
+        "groups",
+        "user_permissions",
+    )
     fieldsets = (
-        (None, {'fields': ('email', 'username', 'password')}),
-        (_('Profile'), {'fields': ('avatar', 'letterboxd_username', 'bio', 'preferred_language')}),
         (
-            _('Permissions'),
+            gettext_lazy("General information"),
+            {"fields": ("email", "username", "password")},
+        ),
+        (
+            gettext_lazy("Profile"),
             {
-                'fields': (
-                    'is_active',
-                    'is_email_verified',
-                    'is_staff',
-                    'is_superuser',
-                    'groups',
-                    'user_permissions',
+                "fields": (
+                    "avatar",
+                    "letterboxd_username",
+                    "bio",
+                    "preferred_language",
+                    "is_email_verified",
                 )
             },
         ),
-        (_('Dates'), {'fields': ('last_login', 'created_at', 'updated_at')}),
+        (
+            gettext_lazy("Permissions"),
+            {"fields": ("is_active", "is_staff", "is_superuser", "groups")},
+        ),
+        (
+            gettext_lazy("Date and time information"),
+            {"fields": ("last_login", "created_at", "updated_at")},
+        ),
     )
     add_fieldsets = (
-        (None, {'classes': ('wide',), 'fields': ('email', 'username', 'password1', 'password2')}),
+        (
+            None,
+            {
+                "classes": ("wide",),
+                "fields": ("email", "username", "password1", "password2"),
+            },
+        ),
     )
 
 
-@admin.register(Friendship)
-class FriendshipAdmin(admin.ModelAdmin):
-    """Admin for friendship requests."""
+@register(Friendship)
+class FriendshipAdmin(ModelAdmin):
+    """Friendship model admin configuration class."""
 
-    list_display = ('from_user', 'to_user', 'status', 'created_at')
-    list_filter = ('status',)
-    list_select_related = ('from_user', 'to_user')
-    raw_id_fields = ('from_user', 'to_user')
-    search_fields = ('from_user__username', 'to_user__username')
-    readonly_fields = ('created_at', 'updated_at')
+    list_display = (
+        "id",
+        "from_user",
+        "to_user",
+        "status",
+        "created_at",
+    )
+    list_filter = ("status",)
+    search_fields = (
+        "from_user__username",
+        "to_user__username",
+    )
+    list_select_related = (
+        "from_user",
+        "to_user",
+    )
+    readonly_fields = (
+        "created_at",
+        "updated_at",
+    )

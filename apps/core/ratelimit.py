@@ -1,74 +1,88 @@
-import time
-from collections.abc import Callable
 from functools import wraps
-from typing import Any
+from typing import Any, Callable, Optional
 
-from rest_framework import status
-from rest_framework.request import Request
-from rest_framework.response import Response
+from django.core.cache import cache
+from django.utils.translation import gettext
+from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
+from rest_framework.status import HTTP_401_UNAUTHORIZED, HTTP_429_TOO_MANY_REQUESTS
 
-from django.conf import settings
-from django.utils.translation import gettext as _
+KEY_PREFIX = "rate_limit"
 
-from apps.core.constants import RateLimitScope, RatePeriod
-from apps.core.redis import make_key, redis_client
+SCOPE_USER = "user"
+SCOPE_IP = "ip"
+SCOPE_USER_OR_IP = "user_or_ip"
+SCOPES = (SCOPE_USER, SCOPE_IP, SCOPE_USER_OR_IP)
 
-
-def get_client_ip(request: Request) -> str:
-    """Return the client's IP; behind a proxy use the X-Forwarded-For header."""
-    if getattr(settings, 'TRUST_PROXY', False):
-        forwarded = request.META.get('HTTP_X_FORWARDED_FOR')
-        if forwarded:
-            return forwarded.split(',')[0].strip()
-    return request.META.get('REMOTE_ADDR', 'unknown')
-
-
-def resolve_identifier(request: Request, scope: RateLimitScope) -> str | None:
-    """Return who is counted (user or IP). None means that authentication is required."""
-    user = getattr(request, 'user', None)
-    is_authenticated = bool(user and user.is_authenticated)
-    if scope is RateLimitScope.USER:
-        return f'user{user.pk}' if is_authenticated else None
-    if scope is RateLimitScope.IP:
-        return f'ip{get_client_ip(request)}'
-    return f'user{user.pk}' if is_authenticated else f'ip{get_client_ip(request)}'
+PERIOD_SECOND = "second"
+PERIOD_MINUTE = "minute"
+PERIOD_SECONDS = {
+    PERIOD_SECOND: 1,
+    PERIOD_MINUTE: 60,
+}
 
 
-def check_limit(key_parts: tuple[str, ...], limit: int, window_seconds: int) -> tuple[bool, int]:
-    """Increase the window counter. Return (is_limited, seconds until the window ends)."""
-    now = int(time.time())
-    window_id = now // window_seconds
-    key = make_key('rl', *key_parts, window_id)
-    pipe = redis_client().pipeline()
-    pipe.incr(key)
-    pipe.expire(key, window_seconds)
-    count, _expired = pipe.execute()
-    retry_after = window_seconds - (now % window_seconds)
-    return count > limit, retry_after
+def get_client_ip(request: DRFRequest) -> str:
+    """Return the IP address of the client."""
+    return request.META.get("REMOTE_ADDR", "unknown")
 
 
-def rate_limit(scope: RateLimitScope, limit: int, per: RatePeriod) -> Callable:
-    """Limit a view method to `limit` requests per `per` period."""
+def get_identifier(request: DRFRequest, scope: str) -> Optional[str]:
+    """Return who is counted: the user or the IP. None means login is needed."""
+    user = request.user
+    is_authenticated: bool = bool(user and user.is_authenticated)
 
-    def decorator(view_method: Callable) -> Callable:
-        @wraps(view_method)
-        def wrapper(self: Any, request: Request, *args: Any, **kwargs: Any) -> Response:
-            identifier = resolve_identifier(request, scope)
+    if scope == SCOPE_USER:
+        return f"user:{user.id}" if is_authenticated else None
+    if scope == SCOPE_IP:
+        return f"ip:{get_client_ip(request)}"
+    if is_authenticated:
+        return f"user:{user.id}"
+    return f"ip:{get_client_ip(request)}"
+
+
+def rate_limit(scope: str, limit: int, period: str = PERIOD_MINUTE) -> Callable:
+    """Allow not more than `limit` requests per `period` for one user or IP."""
+    if scope not in SCOPES:
+        raise ValueError(f"Unknown rate limit scope: {scope}")
+    if period not in PERIOD_SECONDS:
+        raise ValueError(f"Unknown rate limit period: {period}")
+    window_seconds: int = PERIOD_SECONDS[period]
+
+    def decorator(func: Callable) -> Callable:
+        """Wrap the view method."""
+
+        @wraps(func)
+        def wrapper(
+            self: Any,
+            request: DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse:
+            """Count the request in Redis and stop it when the limit is reached."""
+            identifier: Optional[str] = get_identifier(request, scope)
             if identifier is None:
-                return Response(
-                    {'detail': _('Authentication required.')},
-                    status=status.HTTP_401_UNAUTHORIZED,
+                return DRFResponse(
+                    data={"detail": gettext("Authentication is required.")},
+                    status=HTTP_401_UNAUTHORIZED,
                 )
-            exceeded, retry_after = check_limit(
-                (scope.value, identifier, view_method.__qualname__), limit, per.seconds
-            )
-            if exceeded:
-                return Response(
-                    {'detail': _('Too many requests. Try again later.')},
-                    status=status.HTTP_429_TOO_MANY_REQUESTS,
-                    headers={'Retry-After': str(retry_after)},
+
+            key: str = f"{KEY_PREFIX}:{func.__qualname__}:{identifier}"
+            cache.add(key, 0, timeout=window_seconds)
+            try:
+                requests_count: int = cache.incr(key)
+            except ValueError:
+                # The key expired between add() and incr(): start a new window.
+                cache.set(key, 1, timeout=window_seconds)
+                requests_count = 1
+
+            if requests_count > limit:
+                return DRFResponse(
+                    data={"detail": gettext("Too many requests. Try again later.")},
+                    status=HTTP_429_TOO_MANY_REQUESTS,
+                    headers={"Retry-After": str(window_seconds)},
                 )
-            return view_method(self, request, *args, **kwargs)
+            return func(self, request, *args, **kwargs)
 
         return wrapper
 

@@ -1,0 +1,175 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 14:11+0500\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: ru\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
+"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
+"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+#: admin.py:52
+msgid "General information"
+msgstr "Общая информация"
+
+#: admin.py:56
+msgid "Date and time information"
+msgstr "Дата и время"
+
+#: admin.py:65
+msgid "Members"
+msgstr "Участники"
+
+#: admin.py:70
+msgid "Close selected rooms"
+msgstr "Закрыть выбранные комнаты"
+
+#: admin.py:78
+#, python-format
+msgid "Rooms closed: %(count)s"
+msgstr "Закрыто комнат: %(count)s"
+
+#: apps.py:11 models.py:65
+msgid "Rooms"
+msgstr "Комнаты"
+
+#: models.py:33
+msgid "Open"
+msgstr "Сбор"
+
+#: models.py:34
+msgid "Voting"
+msgstr "Голосование"
+
+#: models.py:35
+msgid "Finished"
+msgstr "Завершено"
+
+#: models.py:40
+msgid "Name"
+msgstr "Название"
+
+#: models.py:46
+msgid "Owner"
+msgstr "Владелец"
+
+#: models.py:52
+msgid "Code"
+msgstr "Код"
+
+#: models.py:58
+msgid "Status"
+msgstr "Статус"
+
+#: models.py:64 models.py:78
+msgid "Room"
+msgstr "Комната"
+
+#: models.py:84
+msgid "User"
+msgstr "Пользователь"
+
+#: models.py:88
+msgid "Is ready"
+msgstr "Готов"
+
+#: models.py:94
+msgid "Room member"
+msgstr "Участник комнаты"
+
+#: models.py:95
+msgid "Room members"
+msgstr "Участники комнаты"
+
+#: permissions.py:18
+msgid "You are not a member of this room."
+msgstr "Вы не участник этой комнаты."
+
+#: permissions.py:32
+msgid "Only the owner of the room can do this."
+msgstr "Это может сделать только владелец комнаты."
+
+#: permissions.py:47
+msgid "Confirm your email and add movie ratings before joining a room."
+msgstr "Перед входом в комнату подтвердите почту и добавьте оценки фильмов."
+
+#: permissions.py:64 serializers.py:67 views.py:179 views.py:206
+msgid "The room is not open."
+msgstr "Комната закрыта."
+
+#: permissions.py:78
+msgid "You cannot change this membership."
+msgstr "Эту запись участника изменить нельзя."
+
+#: serializers.py:65
+msgid "Only the owner can add members."
+msgstr "Добавлять участников может только владелец."
+
+#: serializers.py:74
+msgid "You can add only your friends."
+msgstr "Добавлять можно только друзей."
+
+#: serializers.py:76
+msgid "This user is already in the room."
+msgstr "Этот пользователь уже в комнате."
+
+#: tasks.py:29
+#, python-format
+msgid "Invitation to the room \"%(name)s\""
+msgstr "Приглашение в комнату «%(name)s»"
+
+#: tasks.py:33
+#, python-format
+msgid "%(owner)s invites you to watch a movie together. Room code: %(code)s"
+msgstr "%(owner)s приглашает вас вместе посмотреть фильм. Код комнаты: %(code)s"
+
+#: tasks.py:50
+msgid "Voting has started"
+msgstr "Голосование началось"
+
+#: tasks.py:52
+#, python-format
+msgid "Voting in the room \"%(name)s\" has started. Open the app and vote!"
+msgstr "В комнате «%(name)s» началось голосование. Откройте приложение и голосуйте!"
+
+#: views.py:145
+msgid "The room is voting now."
+msgstr "В комнате идёт голосование."
+
+#: views.py:165
+msgid "Too many wrong codes. Try again later."
+msgstr "Слишком много неверных кодов. Попробуйте позже."
+
+#: views.py:174
+msgid "Room not found."
+msgstr "Комната не найдена."
+
+#: views.py:208
+msgid "At least two members are needed to start."
+msgstr "Для запуска нужно минимум два участника."
+
+#: views.py:216
+msgid "Every member must have movie ratings."
+msgstr "У каждого участника должны быть оценки фильмов."
+
+#: views.py:227
+msgid "Voting has started."
+msgstr "Голосование началось."
+
+#: views.py:367
+msgid "You cannot leave during the voting."
+msgstr "Во время голосования выйти нельзя."
+
+#: views.py:372
+msgid "The owner cannot leave. Delete the room."
+msgstr "Владелец не может выйти. Удалите комнату."

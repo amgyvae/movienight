@@ -1,3 +1,7 @@
-[tool.pytest.ini_options]
-DJANGO_SETTINGS_MODULE = "settings.env.local"
-python_files = ["test_*.py"]
+[tool.ruff]
+line-length = 88
+target-version = "py312"
+extend-exclude = ["*/migrations/*"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]

@@ -15,7 +15,11 @@ JAZZMIN_SETTINGS = {
     "show_sidebar": True,
     "navigation_expanded": False,
     "order_with_respect_to": [
-        "rooms", "voting", "movies", "preferences", "users",
+        "rooms",
+        "voting",
+        "movies",
+        "preferences",
+        "users",
     ],
     "icons": {
         "auth": "fas fa-shield-alt",
@@ -67,8 +71,11 @@ JAZZMIN_UI_TWEAKS = {
     "sidebar_nav_flat_style": True,
     "theme": "flatly",
     "button_classes": {
-        "primary": "btn-primary", "secondary": "btn-outline-secondary",
-        "info": "btn-outline-info", "warning": "btn-warning",
-        "danger": "btn-danger", "success": "btn-success",
+        "primary": "btn-primary",
+        "secondary": "btn-outline-secondary",
+        "info": "btn-outline-info",
+        "warning": "btn-warning",
+        "danger": "btn-danger",
+        "success": "btn-success",
     },
 }
