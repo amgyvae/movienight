@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Optional, Type
+from typing import Any
 
 from django.db.models import Manager, Model, QuerySet
 from django.utils.translation import gettext
@@ -12,7 +13,7 @@ WRITE_METHODS = ("POST", "PUT", "PATCH")
 
 
 def validate_serializer_data(
-    serializer_class: Type[Serializer],
+    serializer_class: type[Serializer],
     many: bool = False,
 ) -> Callable:
     """Validate the request data with the serializer or return 400."""
@@ -55,8 +56,8 @@ def validate_serializer_data(
 
 
 def find_queryset_object_by_query_pk(
-    queryset: QuerySet[Model] | Manager[Model],
-    entity_name: str,
+    queryset: QuerySet[Model] | Manager[Model] | None = None,
+    entity_name: str = "",
 ) -> Callable:
     """Find the object by the pk from the URL or return 400/404."""
 
@@ -71,7 +72,11 @@ def find_queryset_object_by_query_pk(
             **kwargs: Any,
         ) -> DRFResponse:
             """Put the found object into kwargs["object"]."""
-            pk: Optional[str] = kwargs.get("pk")
+            if queryset is None:
+                # Generic ViewSets resolve their filtered queryset and permissions.
+                kwargs["obj"] = self.get_object()
+                return func(self, request, *args, **kwargs)
+            pk: str | None = kwargs.get("pk")
             if not pk or not str(pk).isdigit():
                 return DRFResponse(
                     data={

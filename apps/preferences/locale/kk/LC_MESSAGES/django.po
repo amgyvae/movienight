@@ -1,0 +1,161 @@
+msgid ""
+msgstr "Project-Id-Version: Movie Night\nLanguage: kk\nMIME-Version: 1.0\nContent-Type: text/plain; charset=UTF-8\nContent-Transfer-Encoding: 8bit\nPlural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Another import is already running."
+msgstr "Басқа импорт орындалып жатыр."
+
+msgid "Cancelled"
+msgstr "Бас тартылды"
+
+msgid "Completed"
+msgstr "Аяқталды"
+
+msgid "Failed"
+msgstr "Қате"
+
+msgid "Failed rows"
+msgstr "Қате жолдар"
+
+msgid "File"
+msgstr "Файл"
+
+msgid "Genre"
+msgstr "Жанр"
+
+msgid "Import job"
+msgstr "Импорт тапсырмасы"
+
+msgid "Import jobs"
+msgstr "Импорт тапсырмалары"
+
+msgid "Invalid CSV row"
+msgstr "CSV жолы жарамсыз"
+
+msgid "Is watched"
+msgstr "Қаралды"
+
+msgid "Letterboxd"
+msgstr "Letterboxd"
+
+msgid "Manual"
+msgstr "Қолмен"
+
+msgid "Matched rows"
+msgstr "Сәйкестендірілген жолдар"
+
+msgid "Movie"
+msgstr "Фильм"
+
+msgid "Movie not found"
+msgstr "Фильм табылмады"
+
+msgid "Multiple movies matched"
+msgstr "Бірнеше сәйкес фильм табылды"
+
+msgid "Normalized rating"
+msgstr "Қалыпқа келтірілген баға"
+
+msgid "Only Letterboxd CSV imports are supported."
+msgstr "Тек Letterboxd CSV импортына қолдау көрсетіледі."
+
+msgid "Only administrators can write taste profiles."
+msgstr "Талғам профильдерін тек әкімшілер өзгерте алады."
+
+msgid "Pending"
+msgstr "Кезекте"
+
+msgid "Person"
+msgstr "Тұлға"
+
+msgid "Preferences"
+msgstr "Талғамдар"
+
+msgid "Processing"
+msgstr "Өңделуде"
+
+msgid "Rating is outside the allowed range."
+msgstr "Баға рұқсат етілген ауқымнан тыс."
+
+msgid "Raw rating"
+msgstr "Бастапқы баға"
+
+msgid "Reason"
+msgstr "Себеп"
+
+msgid "Resolved movie"
+msgstr "Сәйкестендірілген фильм"
+
+msgid "Review"
+msgstr "Пікір"
+
+msgid "Select exactly one genre or person."
+msgstr "Тек бір жанрды немесе тұлғаны таңдаңыз."
+
+msgid "Source"
+msgstr "Дереккөз"
+
+msgid "Status"
+msgstr "Күй"
+
+msgid "Taste profile"
+msgstr "Талғам профилі"
+
+msgid "Taste profile recalculation queued."
+msgstr "Талғам профилін қайта есептеу кезекке қойылды."
+
+msgid "Taste profiles"
+msgstr "Талғам профильдері"
+
+msgid "The task queue is unavailable. Try again later."
+msgstr "Тапсырмалар кезегі қолжетімсіз. Кейінірек қайталап көріңіз."
+
+msgid "This import cannot be edited in its current state."
+msgstr "Импортты ағымдағы күйінде өзгерту мүмкін емес."
+
+msgid "This movie already has a rating."
+msgstr "Бұл фильмге баға қойылған."
+
+msgid "This movie is already in your watchlist."
+msgstr "Бұл фильм көру тізіміңізде бар."
+
+msgid "Title"
+msgstr "Атауы"
+
+msgid "Total rows"
+msgstr "Жолдар саны"
+
+msgid "Unmatched entries"
+msgstr "Сәйкестендірілмеген жазбалар"
+
+msgid "Unmatched entry"
+msgstr "Сәйкестендірілмеген жазба"
+
+msgid "Upload a CSV file of at most 5 MB."
+msgstr "Көлемі 5 МБ-тан аспайтын CSV файлын жүктеңіз."
+
+msgid "User"
+msgstr "Пайдаланушы"
+
+msgid "User rating"
+msgstr "Пайдаланушы бағасы"
+
+msgid "User ratings"
+msgstr "Пайдаланушы бағалары"
+
+msgid "Watched at"
+msgstr "Көрген күні"
+
+msgid "Watchlist item"
+msgstr "Көру тізімінің элементі"
+
+msgid "Watchlist items"
+msgstr "Көру тізімі"
+
+msgid "Weight"
+msgstr "Салмақ"
+
+msgid "Year"
+msgstr "Жыл"
+
+msgid "You can access only your own preferences."
+msgstr "Тек өз талғамдарыңызға қол жеткізе аласыз."
