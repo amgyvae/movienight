@@ -1,4 +1,4 @@
-from typing import Any
+from typing import Any, Optional
 
 from django.db.models import ProtectedError, QuerySet
 from django.utils.translation import gettext
@@ -18,6 +18,11 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.movies.caches import (
+    GenreListCacheAccessor,
+    MovieDetailCacheAccessor,
+    PopularMoviesCacheAccessor,
+)
 from apps.movies.models import Genre, Movie, MovieCredit, Person
 from apps.movies.permissions import IsStaffOrReadOnly
 from apps.movies.serializers import (
@@ -54,13 +59,12 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
     permission_classes = (IsStaffOrReadOnly,)
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """Return all genres."""
-        return self.get_drf_response(
-            request=request,
-            data=self.queryset.order_by("name"),
-            serializer_class=GenreListSerializer,
-            many=True,
-        )
+        """Return all genres from Redis or from the database."""
+        data: Optional[list[dict[str, Any]]] = GenreListCacheAccessor.get()
+        if data is None:
+            data = GenreListSerializer(self.queryset.order_by("name"), many=True).data
+            GenreListCacheAccessor.set(data)
+        return DRFResponse(data=data)
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
     def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
@@ -73,10 +77,12 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
 
     @validate_serializer_data(serializer_class=GenreCreateSerializer)
     def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """Create a genre."""
+        """Create a genre and reset the cached list."""
+        genre: Genre = kwargs["serializer"].save()
+        GenreListCacheAccessor.delete()
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=genre,
             serializer_class=GenreDetailSerializer,
             status_code=HTTP_201_CREATED,
         )
@@ -89,11 +95,13 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
         *args: Any,
         **kwargs: Any,
     ) -> DRFResponse:
-        """Update a genre."""
+        """Update a genre and reset the cached list."""
         self.check_object_permissions(request, kwargs["object"])
+        genre: Genre = kwargs["serializer"].save()
+        GenreListCacheAccessor.delete()
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=genre,
             serializer_class=GenreDetailSerializer,
         )
 
@@ -106,6 +114,7 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
             genre.delete()
         except ProtectedError:
             return get_protected_response()
+        GenreListCacheAccessor.delete()
         return DRFResponse(status=HTTP_204_NO_CONTENT)
 
     @action(
@@ -225,19 +234,22 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
     def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """Return one movie with genres and people."""
-        return self.get_drf_response(
-            request=request,
-            data=kwargs["object"],
-            serializer_class=MovieDetailSerializer,
-        )
+        """Return one movie from Redis or from the database."""
+        movie: Movie = kwargs["object"]
+        data: Optional[dict[str, Any]] = MovieDetailCacheAccessor.get(movie.id)
+        if data is None:
+            data = MovieDetailSerializer(movie).data
+            MovieDetailCacheAccessor.set(movie.id, data)
+        return DRFResponse(data=data)
 
     @validate_serializer_data(serializer_class=MovieCreateSerializer)
     def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Create a movie by hand."""
+        movie: Movie = kwargs["serializer"].save()
+        PopularMoviesCacheAccessor.delete()
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=movie,
             serializer_class=MovieDetailSerializer,
             status_code=HTTP_201_CREATED,
         )
@@ -250,11 +262,14 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         *args: Any,
         **kwargs: Any,
     ) -> DRFResponse:
-        """Update a movie."""
+        """Update a movie and reset its cache."""
         self.check_object_permissions(request, kwargs["object"])
+        movie: Movie = kwargs["serializer"].save()
+        MovieDetailCacheAccessor.delete(movie.id)
+        PopularMoviesCacheAccessor.delete()
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=movie,
             serializer_class=MovieDetailSerializer,
         )
 
@@ -263,10 +278,13 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         """Delete a movie if nobody rated or voted for it."""
         movie: Movie = kwargs["object"]
         self.check_object_permissions(request, movie)
+        movie_id: int = movie.id
         try:
             movie.delete()
         except ProtectedError:
             return get_protected_response()
+        MovieDetailCacheAccessor.delete(movie_id)
+        PopularMoviesCacheAccessor.delete()
         return DRFResponse(status=HTTP_204_NO_CONTENT)
 
     @action(
@@ -276,13 +294,13 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_name="popular",
     )
     def popular(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
-        """Return the most popular movies."""
-        return self.get_drf_response(
-            request=request,
-            data=self.queryset.order_by("-popularity")[: self.POPULAR_LIMIT],
-            serializer_class=MovieListSerializer,
-            many=True,
-        )
+        """Return the most popular movies from Redis or from the database."""
+        data: Optional[list[dict[str, Any]]] = PopularMoviesCacheAccessor.get()
+        if data is None:
+            movies = self.queryset.order_by("-popularity")[: self.POPULAR_LIMIT]
+            data = MovieListSerializer(movies, many=True).data
+            PopularMoviesCacheAccessor.set(data)
+        return DRFResponse(data=data)
 
     @action(
         methods=("GET",),
@@ -357,9 +375,11 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
     @validate_serializer_data(serializer_class=MovieCreditCreateSerializer)
     def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Add a person to a movie."""
+        credit: MovieCredit = kwargs["serializer"].save()
+        MovieDetailCacheAccessor.delete(credit.movie_id)
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=credit,
             serializer_class=MovieCreditListSerializer,
             status_code=HTTP_201_CREATED,
         )
@@ -374,9 +394,11 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
     ) -> DRFResponse:
         """Change the role or the order of a credit."""
         self.check_object_permissions(request, kwargs["object"])
+        credit: MovieCredit = kwargs["serializer"].save()
+        MovieDetailCacheAccessor.delete(credit.movie_id)
         return self.get_drf_response(
             request=request,
-            data=kwargs["serializer"].save(),
+            data=credit,
             serializer_class=MovieCreditListSerializer,
         )
 
@@ -386,4 +408,5 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
         credit: MovieCredit = kwargs["object"]
         self.check_object_permissions(request, credit)
         credit.delete()
+        MovieDetailCacheAccessor.delete(credit.movie_id)
         return DRFResponse(status=HTTP_204_NO_CONTENT)
