@@ -39,7 +39,7 @@ def send_room_invites(room_id: int, user_ids: list[int]) -> int:
 
 @shared_task
 def notify_voting_started(room_id: int) -> int:
-    """On demand: tell every member in the member's language that voting started"""
+    """On demand: tell every member in the member's language that voting started."""
     room: Optional[Room] = Room.objects.filter(id=room_id).first()
     if room is None:
         return 0
