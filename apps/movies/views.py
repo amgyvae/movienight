@@ -7,24 +7,27 @@ from rest_framework.request import Request as DRFRequest
 from rest_framework.response import Response as DRFResponse
 from rest_framework.status import (
     HTTP_201_CREATED,
+    HTTP_202_ACCEPTED,
     HTTP_204_NO_CONTENT,
     HTTP_400_BAD_REQUEST,
 )
 from rest_framework.viewsets import ViewSet
 
+from apps.core.constants import RateLimitScope, RatePeriod
 from apps.core.decorators import (
     find_queryset_object_by_query_pk,
     validate_serializer_data,
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.ratelimit import rate_limit
 from apps.movies.caches import (
     GenreListCacheAccessor,
     MovieDetailCacheAccessor,
     PopularMoviesCacheAccessor,
 )
 from apps.movies.models import Genre, Movie, MovieCredit, Person
-from apps.movies.permissions import IsStaffOrReadOnly
+from apps.movies.permissions import CanImportMovies, IsStaffOrReadOnly
 from apps.movies.serializers import (
     GenreCreateSerializer,
     GenreDetailSerializer,
@@ -35,6 +38,7 @@ from apps.movies.serializers import (
     MovieCreditListSerializer,
     MovieCreditUpdateSerializer,
     MovieDetailSerializer,
+    MovieImportSerializer,
     MovieListSerializer,
     MovieUpdateSerializer,
     PersonCreateSerializer,
@@ -42,6 +46,7 @@ from apps.movies.serializers import (
     PersonListSerializer,
     PersonUpdateSerializer,
 )
+from apps.movies.tasks import import_movie_from_tmdb
 
 
 def get_protected_response() -> DRFResponse:
@@ -204,7 +209,7 @@ class PersonViewSet(DRFResponseMixin, ViewSet):
 
 
 class MovieViewSet(DRFResponseMixin, ViewSet):
-    """Movies: catalog, popular and similar movies."""
+    """Movies: catalog, popular, similar movies and import from TMDB."""
 
     POPULAR_LIMIT = 20
     SIMILAR_LIMIT = 10
@@ -212,6 +217,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     queryset = Movie.objects.prefetch_related("genres")
     permission_classes = (IsStaffOrReadOnly,)
 
+    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=30, per=RatePeriod.MINUTE)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return movies page by page. Filters: ?search=, ?genre=, ?year=."""
         movies: QuerySet[Movie] = self.queryset.order_by("-popularity")
@@ -293,6 +299,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_path="popular",
         url_name="popular",
     )
+    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=20, per=RatePeriod.MINUTE)
     def popular(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the most popular movies from Redis or from the database."""
         data: Optional[list[dict[str, Any]]] = PopularMoviesCacheAccessor.get()
@@ -308,6 +315,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         url_path="similar",
         url_name="similar",
     )
+    @rate_limit(scope=RateLimitScope.USER_OR_IP, limit=30, per=RatePeriod.MINUTE)
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
     def similar(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return movies with the same genres."""
@@ -340,6 +348,29 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
             data=movie.credits.select_related("person").order_by("role", "order"),
             serializer_class=MovieCreditListSerializer,
             many=True,
+        )
+
+    @action(
+        methods=("POST",),
+        detail=False,
+        url_path="import",
+        url_name="import",
+        permission_classes=(CanImportMovies,),
+    )
+    @rate_limit(scope=RateLimitScope.USER, limit=2, per=RatePeriod.MINUTE)
+    @validate_serializer_data(serializer_class=MovieImportSerializer)
+    def import_movie(
+        self,
+        request: DRFRequest,
+        *args: Any,
+        **kwargs: Any,
+    ) -> DRFResponse:
+        """Start loading a movie from TMDB in the background."""
+        tmdb_id: int = kwargs["validated_data"]["tmdb_id"]
+        import_movie_from_tmdb.delay(tmdb_id)
+        return DRFResponse(
+            data={"detail": gettext("The movie import has started.")},
+            status=HTTP_202_ACCEPTED,
         )
 
 

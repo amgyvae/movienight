@@ -1,37 +1,99 @@
 from functools import wraps
-from typing import Callable, Type
+from typing import Any, Callable, Optional, Type
 
-from django.shortcuts import get_object_or_404
-from rest_framework.serializers import BaseSerializer
+from django.db.models import Manager, Model, QuerySet
+from django.utils.translation import gettext
+from rest_framework.request import Request as DRFRequest
+from rest_framework.response import Response as DRFResponse
+from rest_framework.serializers import Serializer
+from rest_framework.status import HTTP_400_BAD_REQUEST, HTTP_404_NOT_FOUND
+
+WRITE_METHODS = ("POST", "PUT", "PATCH")
 
 
-def validate_serializer_data(serializer_class: Type[BaseSerializer], many: bool = False) -> Callable:
-    """Creates a serializer from `request.data`, validates it, and passes it to the method as `serializer`.
+def validate_serializer_data(
+    serializer_class: Type[Serializer],
+    many: bool = False,
+) -> Callable:
+    """Validate the request data with the serializer or return 400."""
 
-    In the event of a validation error, DRF will automatically return a 400 response.
-    """
-    def decorator(method: Callable) -> Callable:
-        @wraps(method)
-        def wrapper(self, request, *args, **kwargs):
-            serializer = serializer_class(
-                data=request.data, many=many, context={'request': request, 'view': self},
+    def decorator(func: Callable) -> Callable:
+        """Wrap the view method."""
+
+        @wraps(func)
+        def wrapper(
+            self: Any,
+            request: DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse:
+            """Validate the data and pass the serializer to the view."""
+            if request.method in WRITE_METHODS:
+                data: Any = request.data
+            else:
+                data = request.query_params
+
+            serializer: Serializer = serializer_class(
+                instance=kwargs.get("object"),
+                data=data,
+                context={"request": request},
+                many=many,
+                partial=request.method == "PATCH",
             )
-            serializer.is_valid(raise_exception=True)
-            return method(self, request, *args, serializer=serializer, **kwargs)
+            if not serializer.is_valid():
+                return DRFResponse(
+                    data=serializer.errors,
+                    status=HTTP_400_BAD_REQUEST,
+                )
+            kwargs["serializer"] = serializer
+            kwargs["validated_data"] = serializer.validated_data
+            return func(self, request, *args, **kwargs)
+
         return wrapper
+
     return decorator
 
 
-def find_queryset_object_by_query_pk(lookup_kwarg: str = 'pk', lookup_field: str = 'pk') -> Callable:
-    """Retrieves an object from `self.get_queryset()` using the `pk` from the URL and passes it to the method as `obj`. 
+def find_queryset_object_by_query_pk(
+    queryset: QuerySet[Model] | Manager[Model],
+    entity_name: str,
+) -> Callable:
+    """Find the object by the pk from the URL or return 400/404."""
 
-    If the object is not found: returns a 404. Checks object-level permissions (`has_object_permission`)..
-    """
-    def decorator(method: Callable) -> Callable:
-        @wraps(method)
-        def wrapper(self, request, *args, **kwargs):
-            obj = get_object_or_404(self.get_queryset(), **{lookup_field: kwargs.get(lookup_kwarg)})
-            self.check_object_permissions(request, obj)
-            return method(self, request, *args, obj=obj, **kwargs)
+    def decorator(func: Callable) -> Callable:
+        """Wrap the view method."""
+
+        @wraps(func)
+        def wrapper(
+            self: Any,
+            request: DRFRequest,
+            *args: Any,
+            **kwargs: Any,
+        ) -> DRFResponse:
+            """Put the found object into kwargs["object"]."""
+            pk: Optional[str] = kwargs.get("pk")
+            if not pk or not str(pk).isdigit():
+                return DRFResponse(
+                    data={
+                        "detail": gettext("%(entity)s ID must be a number.")
+                        % {"entity": entity_name}
+                    },
+                    status=HTTP_400_BAD_REQUEST,
+                )
+            try:
+                kwargs["object"] = queryset.get(pk=pk)
+            except queryset.model.DoesNotExist:
+                return DRFResponse(
+                    data={
+                        "detail": gettext(
+                            "%(entity)s with ID %(pk)s has not been found."
+                        )
+                        % {"entity": entity_name, "pk": pk}
+                    },
+                    status=HTTP_404_NOT_FOUND,
+                )
+            return func(self, request, *args, **kwargs)
+
         return wrapper
+
     return decorator
