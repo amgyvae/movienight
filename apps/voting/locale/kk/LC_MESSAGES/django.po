@@ -1,0 +1,212 @@
+#
+msgid ""
+msgstr ""
+"Project-Id-Version: Movie Night\n"
+"Language: kk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: apps/voting/views.py:200
+msgid "A finished session cannot be deleted."
+msgstr "Аяқталған дауыс беруді жоюға болмайды."
+
+#: apps/voting/models.py:97
+msgid "A voting session is already active."
+msgstr "Дауыс беру басталып кетті."
+
+#: apps/voting/models.py:100
+msgid "A winner has already been selected for this room."
+msgstr "Бұл бөлмеде жеңімпаз таңдалған."
+
+#: apps/voting/models.py:156 apps/voting/models.py:185
+#: apps/voting/views.py:404 apps/voting/views.py:444
+msgid "Candidate"
+msgstr "Үміткер"
+
+#: apps/voting/views.py:277
+msgid "Candidate does not belong to this session."
+msgstr "Үміткер бұл дауыс беру сессиясына жатпайды."
+
+#: apps/voting/models.py:157
+msgid "Candidates"
+msgstr "Үміткерлер"
+
+#: apps/voting/models.py:40
+msgid "Completed"
+msgstr "Аяқталды"
+
+#: apps/voting/models.py:178
+msgid "Dislike"
+msgstr "Ұнамайды"
+
+#: apps/voting/models.py:62
+msgid "Expires at"
+msgstr "Аяқталу мерзімі"
+
+#: apps/voting/models.py:67
+msgid "Finished at"
+msgstr "Аяқталған уақыты"
+
+#: apps/voting/models.py:146
+msgid "Group score"
+msgstr "Топтық баға"
+
+#: apps/voting/models.py:39
+msgid "In progress"
+msgstr "Дауыс беру жүріп жатыр"
+
+#: apps/voting/models.py:177
+msgid "Like"
+msgstr "Ұнайды"
+
+#: apps/voting/models.py:232
+msgid "Likes count"
+msgstr "Лайк саны"
+
+#: apps/voting/models.py:142 apps/voting/models.py:228
+msgid "Movie"
+msgstr "Фильм"
+
+#: apps/voting/tasks.py:199
+msgid "No movie was chosen"
+msgstr "Фильм таңдалмады"
+
+#: apps/voting/tasks.py:201
+msgid "No movies were available for voting."
+msgstr "Дауыс беруге арналған фильмдер табылмады."
+
+#: apps/voting/tasks.py:203
+#, python-format
+msgid "No winner was found after %(rounds)s voting rounds."
+msgstr "%(rounds)s дауыс беру раундынан кейін жеңімпаз анықталмады."
+
+#: apps/voting/views.py:364
+msgid "No winner was selected in this round."
+msgstr "Бұл раундта жеңімпаз анықталмады."
+
+#: apps/voting/serializers.py:96
+msgid "Only the owner can start a round."
+msgstr "Раундты тек бөлме иесі бастай алады."
+
+#: apps/voting/permissions.py:36
+msgid "Only the owner of the room can do this."
+msgstr "Бұл әрекетті тек бөлме иесі орындай алады."
+
+#: apps/voting/models.py:150
+msgid "Position"
+msgstr "Орын"
+
+#: apps/voting/models.py:38
+msgid "Preparing"
+msgstr "Дайындалуда"
+
+#: apps/voting/models.py:238 apps/voting/views.py:571
+msgid "Result"
+msgstr "Нәтиже"
+
+#: apps/voting/models.py:239
+msgid "Results"
+msgstr "Нәтижелер"
+
+#: apps/voting/models.py:49
+msgid "Room"
+msgstr "Бөлме"
+
+#: apps/voting/models.py:53
+msgid "Round number"
+msgstr "Раунд нөмірі"
+
+#: apps/voting/models.py:136 apps/voting/models.py:222
+#: apps/voting/views.py:132 apps/voting/views.py:160 apps/voting/views.py:187
+#: apps/voting/views.py:214 apps/voting/views.py:231 apps/voting/views.py:267
+#: apps/voting/views.py:296 apps/voting/views.py:325 apps/voting/views.py:349
+msgid "Session"
+msgstr "Раунд"
+
+#: apps/voting/models.py:59
+msgid "Status"
+msgstr "Күй"
+
+#: apps/voting/serializers.py:113
+msgid "The deadline must be in the future."
+msgstr "Аяқталу мерзімі болашақта болуы керек."
+
+#: apps/voting/models.py:110
+msgid "The maximum number of voting rounds was reached."
+msgstr "Дауыс беру раундтарының ең көп санына жетті."
+
+#: apps/voting/serializers.py:98
+msgid "The previous round is not over."
+msgstr "Алдыңғы раунд әлі аяқталған жоқ."
+
+#: apps/voting/tasks.py:208
+#, python-format
+msgid "The room \"%(room)s\" has chosen: %(title)s (%(year)s)."
+msgstr "«%(room)s» бөлмесі таңдады: %(title)s (%(year)s)."
+
+#: apps/voting/views.py:175
+msgid "The session is already finished."
+msgstr "Дауыс беру аяқталды."
+
+#: apps/voting/views.py:68 apps/voting/views.py:237 apps/voting/views.py:333
+msgid "The session is not active."
+msgstr "Дауыс беру белсенді емес."
+
+#: apps/voting/views.py:338
+msgid "The votes are being counted."
+msgstr "Дауыстар саналып жатыр."
+
+#: apps/voting/views.py:362
+msgid "There is no result yet."
+msgstr "Нәтиже әлі жоқ."
+
+#: apps/voting/views.py:425
+msgid "This movie is already a candidate."
+msgstr "Бұл фильм үміткерлер тізімінде бар."
+
+#: apps/voting/tasks.py:207
+msgid "Tonight we watch"
+msgstr "Бүгін кешке көреміз"
+
+#: apps/voting/models.py:191
+msgid "User"
+msgstr "Пайдаланушы"
+
+#: apps/voting/models.py:196
+msgid "Value"
+msgstr "Мән"
+
+#: apps/voting/models.py:202 apps/voting/views.py:483 apps/voting/views.py:510
+#: apps/voting/views.py:537
+msgid "Vote"
+msgstr "Дауыс"
+
+#: apps/voting/models.py:203
+msgid "Votes"
+msgstr "Дауыстар"
+
+#: apps/voting/apps.py:11
+msgid "Voting"
+msgstr "Дауыс беру"
+
+#: apps/voting/views.py:241
+msgid "Voting expired and is being finalized."
+msgstr "Дауыс беру уақыты аяқталды, дауыстар есептеліп жатыр."
+
+#: apps/voting/models.py:73
+msgid "Voting session"
+msgstr "Дауыс беру раунды"
+
+#: apps/voting/models.py:74
+msgid "Voting sessions"
+msgstr "Дауыс беру раундтары"
+
+#: apps/voting/permissions.py:22 apps/voting/views.py:86
+msgid "You are not a member of this room."
+msgstr "Сіз бұл бөлменің мүшесі емессіз."
+
+#: apps/voting/permissions.py:50
+msgid "You cannot change this vote."
+msgstr "Бұл дауысты өзгерте алмайсыз."

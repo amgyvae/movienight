@@ -17,6 +17,14 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy
 
 from apps.core.models import AbstractBaseModel
+from apps.movies.models import Movie
+from apps.rooms.models import Room
+
+
+def localized_movie_title(movie: Movie, language: str) -> str:
+    """Return a translated title when the catalog has one."""
+    language = language.split("-")[0]
+    return getattr(movie, f"title_{language}", "") or movie.title
 
 
 class VotingSession(AbstractBaseModel):
@@ -32,6 +40,7 @@ class VotingSession(AbstractBaseModel):
         (STATUS_FINISHED, gettext_lazy("Completed")),
     )
     DURATION_MINUTES = 30
+    MAX_ROUNDS = 3
 
     room = ForeignKey(
         to="rooms.Room",
@@ -74,24 +83,47 @@ class VotingSession(AbstractBaseModel):
         return f"{self.room} #{self.round_number}"
 
     @classmethod
-    def start(cls, room) -> "VotingSession":
+    def start(cls, room: Room) -> "VotingSession":
         """Create the next round and ask Celery to choose the candidates."""
+        from apps.voting.caches import invalidate_room_card
         from apps.voting.tasks import generate_candidates
 
-        last_round: int = (
-            cls.objects.filter(room=room)
-            .order_by("-round_number")
-            .values_list("round_number", flat=True)
-            .first()
-            or 0
-        )
-        session: VotingSession = cls.objects.create(
-            room=room,
-            round_number=last_round + 1,
-            expires_at=timezone.now() + timedelta(minutes=cls.DURATION_MINUTES),
-        )
-        transaction.on_commit(lambda: generate_candidates.delay(session.id))
+        with transaction.atomic():
+            room = Room.objects.select_for_update().get(pk=room.pk)
+            rounds = cls.objects.filter(room=room)
+            if rounds.filter(
+                status__in=(cls.STATUS_PREPARING, cls.STATUS_ACTIVE)
+            ).exists():
+                raise ValueError(gettext_lazy("A voting session is already active."))
+            if Result.objects.filter(session__room=room).exists():
+                raise ValueError(
+                    gettext_lazy("A winner has already been selected for this room.")
+                )
+            last_round = (
+                rounds.order_by("-round_number")
+                .values_list("round_number", flat=True)
+                .first()
+                or 0
+            )
+            if last_round >= cls.MAX_ROUNDS:
+                raise ValueError(
+                    gettext_lazy("The maximum number of voting rounds was reached.")
+                )
+            session = cls.objects.create(
+                room=room,
+                round_number=last_round + 1,
+                expires_at=timezone.now() + timedelta(minutes=cls.DURATION_MINUTES),
+            )
+            room.status = Room.STATUS_VOTING
+            room.save(update_fields=("status", "updated_at"))
+            transaction.on_commit(lambda: invalidate_room_card(room.pk), robust=True)
+            transaction.on_commit(lambda: generate_candidates.delay(session.pk))
         return session
+
+    @property
+    def is_open_for_voting(self) -> bool:
+        """Votes and candidates can change before the active round expires."""
+        return self.status == self.STATUS_ACTIVE and self.expires_at > timezone.now()
 
 
 class Candidate(AbstractBaseModel):
