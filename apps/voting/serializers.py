@@ -1,26 +1,74 @@
-from django.utils.translation import get_language
-from django.utils.translation import gettext_lazy as _
-from rest_framework import serializers
+from datetime import datetime
 
+from django.utils import timezone
+from django.utils.translation import get_language, gettext_lazy
+from rest_framework.serializers import (
+    CharField,
+    IntegerField,
+    ModelSerializer,
+    SerializerMethodField,
+    ValidationError,
+)
+
+from apps.movies.models import Genre, Movie
 from apps.rooms.models import Room
-from apps.voting.models import Candidate, Result, Vote, VotingSession
+from apps.voting.models import (
+    Candidate,
+    Result,
+    Vote,
+    VotingSession,
+    localized_movie_title,
+)
 
 
-def _movie_data(movie):
-    language = (get_language() or "en").split("-")[0]
-    title = getattr(movie, f"title_{language}", "") if language in ("ru", "kk") else ""
-    return {
-        "id": movie.pk,
-        "title": title or movie.title,
-        "year": movie.year,
-    }
+class VotingGenreSerializer(ModelSerializer):
+    class Meta:
+        model = Genre
+        fields = ("id", "name", "name_ru", "name_kk")
 
 
-class VotingSessionSerializer(serializers.ModelSerializer):
-    status_label = serializers.CharField(source="get_status_display", read_only=True)
+class VotingMovieSerializer(ModelSerializer):
+    title = SerializerMethodField()
+    genres = VotingGenreSerializer(many=True, read_only=True)
 
     class Meta:
+        model = Movie
+        fields = (
+            "id",
+            "title",
+            "title_ru",
+            "title_kk",
+            "year",
+            "full_poster_url",
+            "tmdb_rating",
+            "genres",
+        )
+
+    def get_title(self, movie: Movie) -> str:
+        return localized_movie_title(movie, get_language() or "en")
+
+
+# ----------------------------------------------
+# VotingSession
+#
+class VotingSessionBaseSerializer(ModelSerializer):
+    """Base serializer for VotingSession model."""
+
+    class Meta:
+        """Meta data of the Serializer."""
+
         model = VotingSession
+        fields = "__all__"
+
+
+class VotingSessionListSerializer(VotingSessionBaseSerializer):
+    """Serializer for listing sessions."""
+
+    status_label = CharField(source="get_status_display", read_only=True)
+
+    class Meta(VotingSessionBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
         fields = (
             "id",
             "room",
@@ -32,151 +80,158 @@ class VotingSessionSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
         )
-        read_only_fields = fields
 
 
-class VotingSessionCreateSerializer(serializers.ModelSerializer):
-    room = serializers.PrimaryKeyRelatedField(queryset=Room.objects.all())
+class VotingSessionCreateSerializer(VotingSessionBaseSerializer):
+    """Serializer for one more round in a room that has finished."""
 
-    class Meta:
-        model = VotingSession
+    class Meta(VotingSessionBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
         fields = ("room",)
 
-    def validate_room(self, room):
-        if VotingSession.objects.filter(
-            room=room,
-            status__in=(VotingSession.STATUS_PREPARING, VotingSession.STATUS_ACTIVE),
-        ).exists():
-            raise serializers.ValidationError(_("A voting session is already active."))
-        if Result.objects.filter(session__room=room).exists():
-            raise serializers.ValidationError(
-                _("A winner has already been selected for this room.")
-            )
-        last_round = (
-            VotingSession.objects.filter(room=room)
-            .order_by("-round_number")
-            .values_list("round_number", flat=True)
-            .first()
-            or 0
-        )
-        if last_round >= VotingSession.MAX_ROUNDS:
-            raise serializers.ValidationError(
-                _("The maximum number of voting rounds was reached.")
-            )
-        return room
-
-    def create(self, validated_data):
-        try:
-            return VotingSession.start(validated_data["room"])
-        except ValueError as error:
-            raise serializers.ValidationError({"room": str(error)}) from error
+    def validate_room(self, value: Room) -> Room:
+        """Only the owner, only after the previous round is over."""
+        if value.owner_id != self.context["request"].user.id:
+            raise ValidationError(gettext_lazy("Only the owner can start a round."))
+        if value.status != Room.STATUS_FINISHED:
+            raise ValidationError(gettext_lazy("The previous round is not over."))
+        return value
 
 
-class CandidateSerializer(serializers.ModelSerializer):
-    movie_data = serializers.SerializerMethodField()
+class VotingSessionUpdateSerializer(VotingSessionBaseSerializer):
+    """Serializer for moving the deadline of a session."""
+
+    class Meta(VotingSessionBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = ("expires_at",)
+
+    def validate_expires_at(self, value: datetime) -> datetime:
+        """The new deadline must be in the future."""
+        if value <= timezone.now():
+            raise ValidationError(gettext_lazy("The deadline must be in the future."))
+        return value
+
+
+# ----------------------------------------------
+# Candidate
+#
+class CandidateBaseSerializer(ModelSerializer):
+    """Base serializer for Candidate model."""
 
     class Meta:
+        """Meta data of the Serializer."""
+
         model = Candidate
+        fields = "__all__"
+
+
+class CandidateListSerializer(CandidateBaseSerializer):
+    """Serializer for listing candidates with their movie."""
+
+    movie = VotingMovieSerializer(read_only=True)
+
+    class Meta(CandidateBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
         fields = (
             "id",
             "session",
             "movie",
-            "movie_data",
             "group_score",
             "position",
+        )
+
+
+class CandidateCreateSerializer(CandidateBaseSerializer):
+    """Serializer for adding a movie to the session by hand."""
+
+    class Meta(CandidateBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (
+            "session",
+            "movie",
+        )
+        validators = []
+
+
+# ----------------------------------------------
+# Vote
+#
+class VoteBaseSerializer(ModelSerializer):
+    """Base serializer for Vote model."""
+
+    class Meta:
+        """Meta data of the Serializer."""
+
+        model = Vote
+        fields = "__all__"
+
+
+class VoteListSerializer(VoteBaseSerializer):
+    """Serializer for listing my votes."""
+
+    class Meta(VoteBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (
+            "id",
+            "candidate",
+            "value",
             "created_at",
         )
-        read_only_fields = ("id", "movie_data", "created_at")
-
-    def get_movie_data(self, candidate):
-        return _movie_data(candidate.movie)
 
 
-class CandidateCreateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Candidate
-        fields = ("session", "movie", "group_score", "position")
-        extra_kwargs = {  # noqa: RUF012
-            "group_score": {"required": False},
-            "position": {"required": False},
-        }
+class VoteCreateSerializer(VoteBaseSerializer):
+    """Serializer for voting."""
 
-    def validate(self, attrs):
-        session = attrs["session"]
-        if session.status != VotingSession.STATUS_ACTIVE:
-            raise serializers.ValidationError(
-                {"session": _("Candidates can only be changed in an active session.")}
-            )
-        if session.candidates.filter(movie=attrs["movie"]).exists():
-            raise serializers.ValidationError(
-                {"movie": _("This movie is already a candidate.")}
-            )
-        if "position" not in attrs:
-            attrs["position"] = session.candidates.count() + 1
-        return attrs
+    class Meta(VoteBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (
+            "candidate",
+            "value",
+        )
 
 
-class CandidateUpdateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Candidate
-        fields = ("movie", "group_score", "position")
+class VoteUpdateSerializer(VoteBaseSerializer):
+    """Serializer for changing like to dislike and back."""
 
-    def validate_movie(self, movie):
-        candidate = self.instance
-        if (
-            candidate.session.candidates.filter(movie=movie)
-            .exclude(pk=candidate.pk)
-            .exists()
-        ):
-            raise serializers.ValidationError(_("This movie is already a candidate."))
-        return movie
+    class Meta(VoteBaseSerializer.Meta):
+        """Meta data of the Serializer."""
 
-
-class VoteSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Vote
-        fields = ("id", "candidate", "value", "created_at", "updated_at")
-        read_only_fields = ("id", "created_at", "updated_at")
-
-    def validate(self, attrs):
-        candidate = attrs["candidate"]
-        session = candidate.session
-        user = self.context["request"].user
-        if session.status != VotingSession.STATUS_ACTIVE:
-            raise serializers.ValidationError(_("The voting session is not active."))
-        if not session.room.members.filter(user=user).exists():
-            raise serializers.ValidationError(_("You are not a member of this room."))
-        if Vote.objects.filter(candidate=candidate, user=user).exists():
-            raise serializers.ValidationError(
-                _("You have already voted for this movie.")
-            )
-        return attrs
-
-
-class VoteUpdateSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Vote
         fields = ("value",)
 
 
-class ResultSerializer(serializers.ModelSerializer):
-    movie_data = serializers.SerializerMethodField()
+# ----------------------------------------------
+# Result
+#
+class ResultBaseSerializer(ModelSerializer):
+    """Base serializer for Result model."""
 
     class Meta:
+        """Meta data of the Serializer."""
+
         model = Result
-        fields = ("id", "session", "movie", "movie_data", "likes_count", "created_at")
-        read_only_fields = fields
-
-    def get_movie_data(self, result):
-        return _movie_data(result.movie)
+        fields = "__all__"
 
 
-class ResultManageSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Result
-        fields = ("session", "movie", "likes_count")
+class ResultListSerializer(ResultBaseSerializer):
+    """Serializer for the winner of a session."""
 
-    def validate_session(self, session):
-        if session.status != VotingSession.STATUS_FINISHED:
-            raise serializers.ValidationError(_("Results require a finished session."))
-        return session
+    movie = VotingMovieSerializer(read_only=True)
+    room = IntegerField(source="session.room_id", read_only=True)
+
+    class Meta(ResultBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (
+            "id",
+            "session",
+            "room",
+            "movie",
+            "likes_count",
+            "created_at",
+        )

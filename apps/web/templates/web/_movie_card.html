@@ -1,0 +1,7 @@
+<a class="card" href="{% url 'web:movie' movie.pk %}">
+  {% include 'web/_poster.html' %}
+  <div class="card__body">
+    <h3 class="card__title">{{ movie.title }}</h3>
+    <p class="card__meta">{% if movie.year %}{{ movie.year }}{% endif %}{% if movie.tmdb_rating %}<span class="rate">★ {{ movie.tmdb_rating|floatformat:1 }}</span>{% endif %}</p>
+  </div>
+</a>
