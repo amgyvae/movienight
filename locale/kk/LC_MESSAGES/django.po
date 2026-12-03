@@ -1,0 +1,143 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: kk\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Preparing"
+msgstr "Дайындалуда"
+
+msgid "In progress"
+msgstr "Дауыс беру жүріп жатыр"
+
+msgid "Completed"
+msgstr "Аяқталды"
+
+msgid "Like"
+msgstr "Ұнайды"
+
+msgid "Dislike"
+msgstr "Ұнамайды"
+
+msgid "You are not a member of this room."
+msgstr "Сіз бұл бөлменің мүшесі емессіз."
+
+msgid "The voting session is not active."
+msgstr "Дауыс беру белсенді емес."
+
+msgid "Choose like or dislike."
+msgstr "«Ұнайды» немесе «Ұнамайды» деп таңдаңыз."
+
+msgid "A valid candidate is required."
+msgstr "Жарамды үміткерді көрсетіңіз."
+
+msgid "Candidate does not belong to this session."
+msgstr "Үміткер бұл дауыс беру сессиясына жатпайды."
+
+msgid "You have already voted for this movie."
+msgstr "Сіз бұл фильмге дауыс беріп қойдыңыз."
+
+msgid "You cannot change this vote."
+msgstr "Бұл дауысты өзгерте алмайсыз."
+
+msgid "Only the room owner or an administrator can do this."
+msgstr "Бұл әрекетті бөлме иесі немесе әкімші ғана орындай алады."
+
+msgid "The maximum number of voting rounds was reached."
+msgstr "Дауыс беру раундтарының ең көп санына жетті."
+
+msgid "A voting session is already active."
+msgstr "Дауыс беру басталып кетті."
+
+msgid "Candidates can only be changed in an active session."
+msgstr "Үміткерлерді тек белсенді сессияда өзгертуге болады."
+
+msgid "This movie is already a candidate."
+msgstr "Бұл фильм үміткерлер тізімінде бар."
+
+msgid "Voting is being finalized."
+msgstr "Дауыстар есептеліп жатыр."
+
+msgid "The voting session is not finished yet."
+msgstr "Дауыс беру әлі аяқталған жоқ."
+
+msgid "No winner was found after three voting rounds."
+msgstr "Үш раундтан кейін жеңімпаз анықталмады."
+
+msgid "The voting result is ready."
+msgstr "Дауыс беру нәтижесі дайын."
+
+msgid "No movie was chosen"
+msgstr "Фильм таңдалмады"
+
+msgid "No winner was found after %(rounds)s voting rounds."
+msgstr "%(rounds)s дауыс беру раундынан кейін жеңімпаз анықталмады."
+
+msgid "Tonight we watch"
+msgstr "Бүгін кешке көреміз"
+
+msgid "The room \"%(room)s\" has chosen: %(title)s (%(year)s)."
+msgstr "«%(room)s» бөлмесі таңдады: %(title)s (%(year)s)."
+
+msgid "MovieNight - Voting"
+msgstr "MovieNight — дауыс беру"
+
+msgid "Choose a movie you want to watch!"
+msgstr "Көргіңіз келетін фильмді таңдаңыз!"
+
+msgid "Group Score"
+msgstr "Топ бағасы"
+
+msgid "You finished voting! Waiting for others..."
+msgstr "Барлық фильмге дауыс бердіңіз. Қалғандарын күтіңіз..."
+
+msgid "Voting failed"
+msgstr "Дауыс беру сәтсіз аяқталды"
+
+msgid "MovieNight - Result"
+msgstr "MovieNight — нәтиже"
+
+msgid "We Have a Winner!"
+msgstr "Жеңімпаз анықталды!"
+
+msgid "Your group has chosen:"
+msgstr "Тобыңыз таңдады:"
+
+msgid "Likes"
+msgstr "Ұнатулар"
+
+msgid "Enjoy your movie night!"
+msgstr "Кино кешіңіз көңілді өтсін!"
+
+msgid "No Winner Found"
+msgstr "Жеңімпаз анықталмады"
+
+msgid "Back to Home"
+msgstr "Басты бетке"
+
+msgid "No winner was selected in this round."
+msgstr "Бұл раундта жеңімпаз анықталмады."
+
+msgid "No movie could be selected for this round."
+msgstr "Бұл раундқа фильм таңдау мүмкін болмады."
+
+msgid "Authentication is required."
+msgstr "Жүйеге кіру қажет."
+
+msgid "Too many requests. Try again later."
+msgstr "Сұраулар тым көп. Кейінірек қайталап көріңіз."
+
+msgid "Results require a finished session."
+msgstr "Нәтижені тек аяқталған дауыс беру үшін қосуға болады."
+
+msgid "Voting expired and is being finalized."
+msgstr "Дауыс беру уақыты аяқталды, дауыстар есептеліп жатыр."
+
+msgid "Results can only be changed by an administrator."
+msgstr "Нәтижені тек әкімші өзгерте алады."
+
+msgid "No movies were available for voting."
+msgstr "Дауыс беруге арналған фильмдер табылмады."
+
+msgid "A winner has already been selected for this room."
+msgstr "Бұл бөлмеде жеңімпаз таңдалған."

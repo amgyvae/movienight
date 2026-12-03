@@ -1,0 +1,143 @@
+msgid ""
+msgstr ""
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language: ru\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>14) ? 1 : 2);\n"
+
+msgid "Preparing"
+msgstr "Подготовка"
+
+msgid "In progress"
+msgstr "Идёт голосование"
+
+msgid "Completed"
+msgstr "Завершено"
+
+msgid "Like"
+msgstr "Нравится"
+
+msgid "Dislike"
+msgstr "Не нравится"
+
+msgid "You are not a member of this room."
+msgstr "Вы не состоите в этой комнате."
+
+msgid "The voting session is not active."
+msgstr "Голосование не активно."
+
+msgid "Choose like or dislike."
+msgstr "Выберите «Нравится» или «Не нравится»."
+
+msgid "A valid candidate is required."
+msgstr "Укажите допустимого кандидата."
+
+msgid "Candidate does not belong to this session."
+msgstr "Кандидат не относится к этому голосованию."
+
+msgid "You have already voted for this movie."
+msgstr "Вы уже проголосовали за этот фильм."
+
+msgid "You cannot change this vote."
+msgstr "Вы не можете изменить этот голос."
+
+msgid "Only the room owner or an administrator can do this."
+msgstr "Это действие доступно владельцу комнаты или администратору."
+
+msgid "The maximum number of voting rounds was reached."
+msgstr "Достигнуто максимальное число раундов голосования."
+
+msgid "A voting session is already active."
+msgstr "Голосование уже началось."
+
+msgid "Candidates can only be changed in an active session."
+msgstr "Кандидатов можно менять только во время голосования."
+
+msgid "This movie is already a candidate."
+msgstr "Этот фильм уже добавлен в кандидаты."
+
+msgid "Voting is being finalized."
+msgstr "Подсчёт голосов выполняется."
+
+msgid "The voting session is not finished yet."
+msgstr "Голосование ещё не завершено."
+
+msgid "No winner was found after three voting rounds."
+msgstr "Победитель не выбран после трёх раундов голосования."
+
+msgid "The voting result is ready."
+msgstr "Результат голосования готов."
+
+msgid "No movie was chosen"
+msgstr "Фильм не выбран"
+
+msgid "No winner was found after %(rounds)s voting rounds."
+msgstr "Победитель не выбран после %(rounds)s раундов голосования."
+
+msgid "Tonight we watch"
+msgstr "Сегодня смотрим"
+
+msgid "The room \"%(room)s\" has chosen: %(title)s (%(year)s)."
+msgstr "Комната «%(room)s» выбрала: %(title)s (%(year)s)."
+
+msgid "MovieNight - Voting"
+msgstr "MovieNight — голосование"
+
+msgid "Choose a movie you want to watch!"
+msgstr "Выберите фильм, который хотите посмотреть!"
+
+msgid "Group Score"
+msgstr "Оценка группы"
+
+msgid "You finished voting! Waiting for others..."
+msgstr "Вы проголосовали за все фильмы. Ожидаем остальных..."
+
+msgid "Voting failed"
+msgstr "Не удалось проголосовать"
+
+msgid "MovieNight - Result"
+msgstr "MovieNight — результат"
+
+msgid "We Have a Winner!"
+msgstr "У нас есть победитель!"
+
+msgid "Your group has chosen:"
+msgstr "Ваша группа выбрала:"
+
+msgid "Likes"
+msgstr "Лайков"
+
+msgid "Enjoy your movie night!"
+msgstr "Приятного кинопросмотра!"
+
+msgid "No Winner Found"
+msgstr "Победитель не найден"
+
+msgid "Back to Home"
+msgstr "На главную"
+
+msgid "No winner was selected in this round."
+msgstr "В этом раунде победитель не выбран."
+
+msgid "No movie could be selected for this round."
+msgstr "Для этого раунда не удалось подобрать фильм."
+
+msgid "Authentication is required."
+msgstr "Требуется авторизация."
+
+msgid "Too many requests. Try again later."
+msgstr "Слишком много запросов. Попробуйте позже."
+
+msgid "Results require a finished session."
+msgstr "Результат можно добавить только для завершённого голосования."
+
+msgid "Voting expired and is being finalized."
+msgstr "Время голосования истекло, выполняется подсчёт."
+
+msgid "Results can only be changed by an administrator."
+msgstr "Изменять результаты может только администратор."
+
+msgid "No movies were available for voting."
+msgstr "Не нашлось фильмов для голосования."
+
+msgid "A winner has already been selected for this room."
+msgstr "Для этой комнаты уже выбран победитель."

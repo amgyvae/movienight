@@ -1,10 +1,12 @@
 
 <!DOCTYPE html>
-<html lang="en">
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MovieNight - Result</title>
+    <title>{% trans "MovieNight - Result" %}</title>
 
     <style>
         body {
@@ -69,35 +71,34 @@
 
             <div class="trophy">🏆</div>
 
-            <h1>We Have a Winner!</h1>
+            <h1>{% trans "We Have a Winner!" %}</h1>
 
-            <p>Your group has chosen:</p>
+            <p>{% trans "Your group has chosen:" %}</p>
 
             <div class="movie-poster">🎥</div>
 
-            <h2>{{ result.movie }}</h2>
+            <h2>{{ movie_title|default:result.movie }}</h2>
 
             <p class="likes">
-                ❤️ {{ result.likes_count }} Likes
+                ❤️ {{ result.likes_count }} {% trans "Likes" %}
             </p>
 
-            <p>Enjoy your movie night!</p>
+            <p>{% trans "Enjoy your movie night!" %}</p>
 
         {% else %}
 
             <div class="trophy">🎬</div>
 
-            <h2>No Winner Found</h2>
+            <h2>{% trans "No Winner Found" %}</h2>
 
             <p>
-                No movie received enough votes
-                in this round.
+                {{ no_winner_message }}
             </p>
 
         {% endif %}
 
         <a href="/" class="back-button">
-            Back to Home
+            {% trans "Back to Home" %}
         </a>
 
     </div>

@@ -1,10 +1,12 @@
 
 <!DOCTYPE html>
-<html lang="en">
+{% load i18n %}
+{% get_current_language as LANGUAGE_CODE %}
+<html lang="{{ LANGUAGE_CODE }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>MovieNight - Voting</title>
+    <title>{% trans "MovieNight - Voting" %}</title>
 
     <style>
         body {
@@ -62,16 +64,16 @@
 <body>
 
     <h1>MovieNight 🎬</h1>
-    <p>Choose a movie you want to watch!</p>
+    <p>{% trans "Choose a movie you want to watch!" %}</p>
 
     {% if candidate %}
     <div class="movie-card" id="movieCard">
         <div class="poster">🎥</div>
 
-        <h2 id="movieTitle">{{ candidate.movie }}</h2>
+        <h2 id="movieTitle">{{ candidate.movie_title }}</h2>
 
         <p>
-            Group Score:
+            {% trans "Group Score" %}:
             <span id="groupScore">
                 {{ candidate.group_score|floatformat:2 }}
             </span>
@@ -92,7 +94,7 @@
                 class="dislike"
                 onclick="sendVote('dislike')"
             >
-                ❌ Dislike
+                {% trans "Dislike" %}
             </button>
 
             <button
@@ -100,14 +102,14 @@
                 class="like"
                 onclick="sendVote('like')"
             >
-                ❤️ Like
+                {% trans "Like" %}
             </button>
         </form>
     </div>
     {% endif %}
 
     <p id="waitingMessage" class="{% if candidate %}hidden{% endif %}">
-        You finished voting! Waiting for others...
+        {% trans "You finished voting! Waiting for others..." %}
     </p>
 
     <script>
@@ -136,7 +138,7 @@
                 const data = await response.json();
 
                 if (!response.ok) {
-                    throw new Error(data.error || "Voting failed");
+                    throw new Error(data.error || "{% trans 'Voting failed' %}");
                 }
 
                 card.classList.add("swiping");

@@ -1,6 +1,6 @@
 from django.contrib import admin
-from django.urls import path
-from django.urls import path, include
+from django.urls import include, path
+
 from apps.voting import views as voting_views
 
 voting_patterns = [
@@ -23,6 +23,7 @@ voting_patterns = [
 
 urlpatterns = [
     path("admin/", admin.site.urls),
+    path("api/voting/", include("apps.voting.urls")),
     path(
         "voting/",
         include((voting_patterns, "voting"), namespace="voting")
