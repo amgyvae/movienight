@@ -1,60 +1,195 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
 msgid ""
 msgstr ""
-"Project-Id-Version: Movie Night\n"
+"Project-Id-Version: PACKAGE VERSION\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-02 16:06+0500\n"
-"PO-Revision-Date: 2026-12-02 16:30+0500\n"
-"Last-Translator: Movie Night Team\n"
-"Language-Team: Russian\n"
+"POT-Creation-Date: 2026-12-03 00:01+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"Plural-Forms: nplurals=4; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && "
-"n%10<=4 && (n%100<12 || n%100>14) ? 1 : n%10==0 || (n%10>=5 && n%10<=9) || "
-"(n%100>=11 && n%100<=14)? 2 : 3);\n"
+"Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<12 || n%100>=14) ? 1 : 2);\n"
 
-#: models.py:81
-msgid "English"
-msgstr "Английский"
+#: apps/users/admin.py:43
+msgid "General information"
+msgstr "Основная информация"
 
-#: models.py:82
-msgid "Russian"
-msgstr "Русский"
+#: apps/users/admin.py:47
+msgid "Profile"
+msgstr "Профиль"
 
-#: models.py:83
-msgid "Kazakh"
-msgstr "Казахский"
+#: apps/users/admin.py:59
+msgid "Permissions"
+msgstr "Права доступа"
 
-#: serializers.py:87
+#: apps/users/admin.py:63
+msgid "Date and time information"
+msgstr "Дата и время"
+
+#: apps/users/apps.py:11 apps/users/models.py:137
+msgid "Users"
+msgstr "Пользователи"
+
+#: apps/users/models.py:38
+msgid "Email field is required."
+msgstr "Поле email обязательно."
+
+#: apps/users/models.py:43
+msgid "Username field is required."
+msgstr "Поле имени пользователя обязательно."
+
+#: apps/users/models.py:86
+msgid "Email address"
+msgstr "Адрес электронной почты"
+
+#: apps/users/models.py:91
+msgid "Username"
+msgstr "Имя пользователя"
+
+#: apps/users/models.py:97
+msgid "Avatar"
+msgstr "Аватар"
+
+#: apps/users/models.py:103
+msgid "Letterboxd username"
+msgstr "Имя в Letterboxd"
+
+#: apps/users/models.py:108
+msgid "Bio"
+msgstr "О себе"
+
+#: apps/users/models.py:112
+msgid "Staff status"
+msgstr "Статус сотрудника"
+
+#: apps/users/models.py:116
+msgid "Active"
+msgstr "Активен"
+
+#: apps/users/models.py:122
+msgid "Preferred language"
+msgstr "Предпочитаемый язык"
+
+#: apps/users/models.py:126
+msgid "Email is verified"
+msgstr "Email подтверждён"
+
+#: apps/users/models.py:136
+msgid "User"
+msgstr "Пользователь"
+
+#: apps/users/models.py:151
+msgid "Pending"
+msgstr "В ожидании"
+
+#: apps/users/models.py:152
+msgid "Accepted"
+msgstr "Принято"
+
+#: apps/users/models.py:153
+msgid "Rejected"
+msgstr "Отклонено"
+
+#: apps/users/models.py:160
+msgid "Sender"
+msgstr "Отправитель"
+
+#: apps/users/models.py:166
+msgid "Receiver"
+msgstr "Получатель"
+
+#: apps/users/models.py:172
+msgid "Status"
+msgstr "Статус"
+
+#: apps/users/models.py:178
+msgid "Friendship"
+msgstr "Заявка в друзья"
+
+#: apps/users/models.py:179
+msgid "Friendships"
+msgstr "Заявки в друзья"
+
+#: apps/users/permissions.py:13
+msgid "You can change only your own account."
+msgstr "Можно изменять только свой аккаунт."
+
+#: apps/users/permissions.py:27
+msgid "Verify your email first."
+msgstr "Сначала подтвердите email."
+
+#: apps/users/permissions.py:42
+msgid "This friend request is not yours."
+msgstr "Это не ваша заявка в друзья."
+
+#: apps/users/permissions.py:61
+msgid "Only the receiver can answer a pending friend request."
+msgstr ""
+"Ответить на заявку в друзья может только получатель, пока она ожидает "
+"ответа."
+
+#: apps/users/serializers.py:85
+msgid "This email is already taken."
+msgstr "Этот email уже занят."
+
+#: apps/users/serializers.py:133
+msgid "Invalid email or password."
+msgstr "Неверный email или пароль."
+
+#: apps/users/serializers.py:198
 msgid "You cannot add yourself as a friend."
-msgstr "Нельзя добавить самого себя в друзья."
+msgstr "Нельзя добавить в друзья самого себя."
 
-#: serializers.py:93
+#: apps/users/serializers.py:204
 msgid "A friend request already exists."
 msgstr "Заявка в друзья уже существует."
 
-#: serializers.py:98
+#: apps/users/serializers.py:222
 msgid "Status can only be accepted or rejected."
-msgstr "Статус может быть только «принята» или «отклонена»."
+msgstr "Статус может быть только «accepted» или «rejected»."
 
-#: tasks.py:24
+#: apps/users/tasks.py:25
 msgid "Your Movie Night verification code"
 msgstr "Ваш код подтверждения Movie Night"
 
-#: tasks.py:25
+#: apps/users/tasks.py:26
 #, python-format
-msgid "Your code: %(code)s. It expires in %(minutes)d minutes."
-msgstr "Ваш код: %(code)s. Он действует %(minutes)d мин."
+msgid "Your code: %(code)s. It is valid for 5 minutes."
+msgstr "Ваш код: %(code)s. Он действует 5 минут."
 
-#: tasks.py:39
+#: apps/users/tasks.py:45
 msgid "New friend request"
 msgstr "Новая заявка в друзья"
 
-#: tasks.py:40
+#: apps/users/tasks.py:46
 #, python-format
 msgid "%(name)s wants to be your friend on Movie Night."
 msgstr "%(name)s хочет добавить вас в друзья в Movie Night."
 
-msgid "Invalid or expired code."
-msgstr "Неверный или просроченный код."
+#: apps/users/views.py:181 apps/users/views.py:207
+msgid "Token is invalid or expired."
+msgstr "Токен недействителен или истёк."
+
+#: apps/users/views.py:186
+msgid "Token is blocked. Log in again."
+msgstr "Токен заблокирован. Войдите снова."
+
+#: apps/users/views.py:247
+msgid "The code has been sent to your email."
+msgstr "Код отправлен на вашу почту."
+
+#: apps/users/views.py:269
+msgid "The code is wrong or expired."
+msgstr "Код неверный или истёк."
+
+#: apps/users/views.py:275
+msgid "Your email is verified."
+msgstr "Ваш email подтверждён."

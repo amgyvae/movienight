@@ -1,74 +1,141 @@
-from django.contrib import admin 
+from django.contrib.admin import ModelAdmin, TabularInline, register
 
 from apps.preferences.models import (
     ImportJob,
-    TasteProfile, 
-    UnmatchedEntry, 
-    UserRating, 
+    TasteProfile,
+    UnmatchedEntry,
+    UserRating,
     WatchlistItem,
 )
 
-@admin.register(UserRating)
-class UserRatingAdmin(admin.ModelAdmin):
+
+@register(UserRating)
+class UserRatingAdmin(ModelAdmin):
+    """UserRating model admin configuration class."""
+
     list_display = (
-        "user", 
+        "id",
+        "user",
         "movie",
-        "raw_rating", 
-        "normalized_rating", 
-        "source", 
+        "raw_rating",
+        "normalized_rating",
+        "source",
         "watched_at",
-        "review", 
     )
-    list_filter = ('source', )
-    search_fields = ('user__username', 'movie__title')
-
-@admin.register(ImportJob)
-class ImportJobAdmin(admin.ModelAdmin):
-    list_display = (
-        "id", 
-        "user", 
-        "source", 
-        "file", 
-        "status", 
-        "total", 
-        "matched", 
-        "failed", 
-        "created_at", 
+    list_filter = ("source",)
+    search_fields = (
+        "user__username",
+        "movie__title",
     )
-    list_filter = ("status", "source",)
-    search_fields = ("user__username",)
-    readonly_fields = ("total", "matched", "failed", "created_at",)
-
-@admin.register(UnmatchedEntry)
-class UnmatchedEntryAdmin(admin.ModelAdmin):
-    list_display = (
-        "title", 
-        "year", 
-        "raw_rating", 
-        "job", 
-        "resolved_movie", 
+    list_select_related = (
+        "user",
+        "movie",
     )
-    search_fileds = ("title",)
-
-@admin.register(TasteProfile)
-class TasteProfileAdmin(admin.ModelAdmin):
-    list_display = (
-        "user", 
-        "genre", 
-        "person",
-        "weight", 
+    readonly_fields = (
+        "created_at",
         "updated_at",
-        )
-    list_filter = ("genre",)
-    search_fileds = ("user__username",)
-    readonly_fields = ("updated_at",)
-
-@admin.register(WatchlistItem)
-class WatchlistItemAdmin(admin.ModelAdmin):
-    list_display = (
-        "user", 
-        "movie", 
-        "added_at"
     )
-    search_fileds = ("user__username", "movie__title",)
-    readonly_fields = ("added_at",)
+
+
+class UnmatchedEntryInline(TabularInline):
+    """Unmatched rows shown inside the import page."""
+
+    model = UnmatchedEntry
+    extra = 0
+    fields = (
+        "title",
+        "year",
+        "raw_rating",
+        "resolved_movie",
+    )
+
+
+@register(ImportJob)
+class ImportJobAdmin(ModelAdmin):
+    """ImportJob model admin configuration class."""
+
+    list_display = (
+        "id",
+        "user",
+        "source",
+        "status",
+        "total",
+        "matched",
+        "failed",
+        "created_at",
+    )
+    list_filter = (
+        "status",
+        "source",
+    )
+    search_fields = ("user__username",)
+    list_select_related = ("user",)
+    readonly_fields = (
+        "total",
+        "matched",
+        "failed",
+        "created_at",
+        "updated_at",
+    )
+    inlines = (UnmatchedEntryInline,)
+
+
+@register(UnmatchedEntry)
+class UnmatchedEntryAdmin(ModelAdmin):
+    """UnmatchedEntry model admin configuration class."""
+
+    list_display = (
+        "id",
+        "title",
+        "year",
+        "raw_rating",
+        "resolved_movie",
+        "job",
+    )
+    search_fields = ("title",)
+    list_select_related = (
+        "resolved_movie",
+        "job",
+    )
+
+
+@register(TasteProfile)
+class TasteProfileAdmin(ModelAdmin):
+    """TasteProfile model admin configuration class."""
+
+    list_display = (
+        "id",
+        "user",
+        "genre",
+        "person",
+        "weight",
+    )
+    list_filter = ("genre",)
+    search_fields = ("user__username",)
+    list_select_related = (
+        "user",
+        "genre",
+        "person",
+    )
+
+
+@register(WatchlistItem)
+class WatchlistItemAdmin(ModelAdmin):
+    """WatchlistItem model admin configuration class."""
+
+    list_display = (
+        "id",
+        "user",
+        "movie",
+        "is_watched",
+        "created_at",
+    )
+    list_filter = ("is_watched",)
+    search_fields = (
+        "user__username",
+        "movie__title",
+    )
+    list_select_related = (
+        "user",
+        "movie",
+    )

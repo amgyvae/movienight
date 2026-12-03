@@ -1,0 +1,49 @@
+# SOME DESCRIPTIVE TITLE.
+# Copyright (C) YEAR THE PACKAGE'S COPYRIGHT HOLDER
+# This file is distributed under the same license as the PACKAGE package.
+# FIRST AUTHOR <EMAIL@ADDRESS>, YEAR.
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: PACKAGE VERSION\n"
+"Report-Msgid-Bugs-To: \n"
+"POT-Creation-Date: 2026-12-03 00:01+0000\n"
+"PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Language: kk\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n!=1);\n"
+
+#: apps/core/apps.py:11
+msgid "Core"
+msgstr "Негізгі"
+
+#: apps/core/decorators.py:78
+#, python-format
+msgid "%(entity)s ID must be a number."
+msgstr "«%(entity)s» нысанының ID-і сан болуы керек."
+
+#: apps/core/decorators.py:89
+#, python-format
+msgid "%(entity)s with ID %(pk)s has not been found."
+msgstr "ID %(pk)s бар «%(entity)s» нысаны табылмады."
+
+#: apps/core/models.py:10
+msgid "Created at"
+msgstr "Құрылған уақыты"
+
+#: apps/core/models.py:14
+msgid "Updated at"
+msgstr "Жаңартылған уақыты"
+
+#: apps/core/ratelimit.py:66
+msgid "Authentication is required."
+msgstr "Жүйеге кіру қажет."
+
+#: apps/core/ratelimit.py:81
+msgid "Too many requests. Try again later."
+msgstr "Сұраныстар тым көп. Кейінірек қайталап көріңіз."
