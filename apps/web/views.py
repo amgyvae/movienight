@@ -2,24 +2,37 @@ from django.contrib.admin.views.decorators import staff_member_required
 from django.core.exceptions import ObjectDoesNotExist
 from django.core.paginator import Paginator
 from django.db.models import Count, Q
+from django.http import HttpRequest, HttpResponse
 from django.shortcuts import get_object_or_404, render
+from django.utils.translation import gettext_lazy
 
+from apps.core.utils import is_valid_id
 from apps.movies.models import Genre, Movie, MovieCredit
 from apps.rooms.models import Room
 from apps.voting.models import Vote
 
+HOME_MOVIES_LIMIT = 12
+HOME_ROOMS_LIMIT = 4
+MOVIES_PER_PAGE = 24
+CAST_LIMIT = 12
+
 SORTS = {
-    "popular": ("-popularity", "Popular"),
-    "rating": ("-tmdb_rating", "The best of ratings"),
-    "new": ("-year", "New"),
-    "title": ("title", "Titles"),
+    "popular": ("-popularity", gettext_lazy("Popular")),
+    "rating": ("-tmdb_rating", gettext_lazy("The best of ratings")),
+    "new": ("-year", gettext_lazy("New")),
+    "title": ("title", gettext_lazy("Titles")),
 }
 
-ROOM_STATUSES = [("open", "Open"), ("voting", "Voting"), ("finished", "Finished")]
+ROOM_STATUSES = [
+    (Room.STATUS_OPEN, gettext_lazy("Open")),
+    (Room.STATUS_VOTING, gettext_lazy("Voting")),
+    (Room.STATUS_FINISHED, gettext_lazy("Finished")),
+]
 
 
-def home(request):
-    movies = Movie.objects.order_by("-popularity")[:12]
+def home(request: HttpRequest) -> HttpResponse:
+    """Landing page: popular movies, counters and rooms voting tonight."""
+    movies = Movie.objects.order_by("-popularity")[:HOME_MOVIES_LIMIT]
     stats = {
         "movies": Movie.objects.count(),
         "genres": Genre.objects.count(),
@@ -29,17 +42,18 @@ def home(request):
     tonight = []
     if request.user.is_staff:
         tonight = (
-            Room.objects.filter(status="voting")
+            Room.objects.filter(status=Room.STATUS_VOTING)
             .select_related("owner")
             .annotate(member_count=Count("members", distinct=True))
-            .order_by("-created_at")[:4]
+            .order_by("-created_at")[:HOME_ROOMS_LIMIT]
         )
     return render(
         request, "web/home.html", {"movies": movies, "stats": stats, "tonight": tonight}
     )
 
 
-def movie_list(request):
+def movie_list(request: HttpRequest) -> HttpResponse:
+    """Catalog page with search, genre filter, sorting and pages."""
     qs = Movie.objects.prefetch_related("genres")
     q = request.GET.get("q", "").strip()
     genre = request.GET.get("genre", "")
@@ -48,10 +62,10 @@ def movie_list(request):
         sort = "popular"
     if q:
         qs = qs.filter(Q(title__icontains=q) | Q(original_title__icontains=q))
-    if genre.isdigit():
+    if is_valid_id(genre):
         qs = qs.filter(genres__id=int(genre))
     qs = qs.order_by(SORTS[sort][0], "id")
-    page = Paginator(qs, 24).get_page(request.GET.get("page"))
+    page = Paginator(qs, MOVIES_PER_PAGE).get_page(request.GET.get("page"))
     params = request.GET.copy()
     params.pop("page", None)
     return render(
@@ -69,7 +83,8 @@ def movie_list(request):
     )
 
 
-def movie_detail(request, pk):
+def movie_detail(request: HttpRequest, pk: int) -> HttpResponse:
+    """Movie page with directors and cast."""
     movie = get_object_or_404(Movie.objects.prefetch_related("genres"), pk=pk)
     credits = (
         MovieCredit.objects.filter(movie=movie)
@@ -82,13 +97,14 @@ def movie_detail(request, pk):
         {
             "movie": movie,
             "directors": [c.person for c in credits if c.role == "director"],
-            "cast": [c.person for c in credits if c.role == "actor"][:12],
+            "cast": [c.person for c in credits if c.role == "actor"][:CAST_LIMIT],
         },
     )
 
 
 @staff_member_required
-def room_list(request):
+def room_list(request: HttpRequest) -> HttpResponse:
+    """Staff page: rooms with an optional status filter."""
     status = request.GET.get("status", "")
     qs = (
         Room.objects.select_related("owner")
@@ -109,7 +125,8 @@ def room_list(request):
 
 
 @staff_member_required
-def room_detail(request, code):
+def room_detail(request: HttpRequest, code: str) -> HttpResponse:
+    """Staff page: members and voting rounds of a room."""
     room = get_object_or_404(Room.objects.select_related("owner"), code=code)
     members = room.members.select_related("user").order_by("created_at")
     rounds = []

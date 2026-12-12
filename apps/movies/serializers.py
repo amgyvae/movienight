@@ -5,6 +5,13 @@ from rest_framework.serializers import (
     Serializer,
 )
 
+from apps.core.filters import (
+    QueryFilterSerializer,
+    SearchFilterSerializer,
+    id_filter,
+    number_filter,
+)
+from apps.core.mixins import WriteResponseMixin
 from apps.movies.models import Genre, Movie, MovieCredit, Person
 
 
@@ -52,7 +59,7 @@ class GenreDetailSerializer(GenreBaseSerializer):
         )
 
 
-class GenreCreateSerializer(GenreBaseSerializer):
+class GenreCreateSerializer(WriteResponseMixin, GenreBaseSerializer):
     """Serializer for creating Genre instances."""
 
     class Meta(GenreBaseSerializer.Meta):
@@ -66,7 +73,7 @@ class GenreCreateSerializer(GenreBaseSerializer):
         )
 
 
-class GenreUpdateSerializer(GenreBaseSerializer):
+class GenreUpdateSerializer(WriteResponseMixin, GenreBaseSerializer):
     """Serializer for updating Genre instances."""
 
     class Meta(GenreBaseSerializer.Meta):
@@ -121,7 +128,7 @@ class PersonDetailSerializer(PersonBaseSerializer):
         )
 
 
-class PersonCreateSerializer(PersonBaseSerializer):
+class PersonCreateSerializer(WriteResponseMixin, PersonBaseSerializer):
     """Serializer for creating Person instances."""
 
     class Meta(PersonBaseSerializer.Meta):
@@ -134,7 +141,7 @@ class PersonCreateSerializer(PersonBaseSerializer):
         )
 
 
-class PersonUpdateSerializer(PersonBaseSerializer):
+class PersonUpdateSerializer(WriteResponseMixin, PersonBaseSerializer):
     """Serializer for updating Person instances."""
 
     class Meta(PersonBaseSerializer.Meta):
@@ -179,7 +186,7 @@ class MovieCreditListSerializer(MovieCreditBaseSerializer):
         )
 
 
-class MovieCreditCreateSerializer(MovieCreditBaseSerializer):
+class MovieCreditCreateSerializer(WriteResponseMixin, MovieCreditBaseSerializer):
     """Serializer for creating MovieCredit instances."""
 
     class Meta(MovieCreditBaseSerializer.Meta):
@@ -193,8 +200,10 @@ class MovieCreditCreateSerializer(MovieCreditBaseSerializer):
         )
 
 
-class MovieCreditUpdateSerializer(MovieCreditBaseSerializer):
+class MovieCreditUpdateSerializer(WriteResponseMixin, MovieCreditBaseSerializer):
     """Serializer for updating MovieCredit instances."""
+
+    response_fields = ("id", "movie", "person", "created_at", "updated_at")
 
     class Meta(MovieCreditBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -278,7 +287,7 @@ class MovieDetailSerializer(MovieBaseSerializer):
         )
 
 
-class MovieCreateSerializer(MovieBaseSerializer):
+class MovieCreateSerializer(WriteResponseMixin, MovieBaseSerializer):
     """Serializer for creating Movie instances."""
 
     class Meta(MovieBaseSerializer.Meta):
@@ -302,7 +311,7 @@ class MovieCreateSerializer(MovieBaseSerializer):
         )
 
 
-class MovieUpdateSerializer(MovieBaseSerializer):
+class MovieUpdateSerializer(WriteResponseMixin, MovieBaseSerializer):
     """Serializer for updating Movie instances."""
 
     class Meta(MovieBaseSerializer.Meta):
@@ -338,4 +347,41 @@ class MovieImportSerializer(Serializer):
         """Meta data of the Serializer."""
 
         fields = ("tmdb_id",)
-        
+
+
+class MovieCreditDetailSerializer(MovieCreditListSerializer):
+    """Serializer for one object (retrieve and the answer of create/update)."""
+
+    class Meta(MovieCreditListSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (
+            *MovieCreditListSerializer.Meta.fields,
+            "movie",
+            "created_at",
+            "updated_at",
+        )
+
+
+# ----------------------------------------------
+# Filters of the GET requests
+#
+MIN_MOVIE_YEAR = 1800
+MAX_MOVIE_YEAR = 2200
+
+
+class PersonFilterSerializer(SearchFilterSerializer):
+    """Query parameters of the people list: ?search=<name>."""
+
+
+class MovieFilterSerializer(SearchFilterSerializer):
+    """Query parameters of the movies list: ?search=, ?genre=<id>, ?year=."""
+
+    genre = id_filter()
+    year = number_filter(MIN_MOVIE_YEAR, MAX_MOVIE_YEAR)
+
+
+class MovieCreditFilterSerializer(QueryFilterSerializer):
+    """Query parameters of the credits list: ?movie=<id>."""
+
+    movie = id_filter()

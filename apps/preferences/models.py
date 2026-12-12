@@ -8,11 +8,13 @@ from django.db.models import (
     SET_NULL,
     BooleanField,
     CharField,
+    CheckConstraint,
     DateField,
     FileField,
     FloatField,
     ForeignKey,
     PositiveIntegerField,
+    Q,
     TextField,
     UniqueConstraint,
 )
@@ -265,6 +267,23 @@ class TasteProfile(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Taste profile")
         verbose_name_plural = gettext_lazy("Taste profiles")
+        constraints: ClassVar = [
+            UniqueConstraint(
+                fields=("user", "genre"),
+                condition=Q(genre__isnull=False),
+                name="unique_taste_user_genre",
+            ),
+            UniqueConstraint(
+                fields=("user", "person"),
+                condition=Q(person__isnull=False),
+                name="unique_taste_user_person",
+            ),
+            CheckConstraint(
+                condition=Q(genre__isnull=False, person__isnull=True)
+                | Q(genre__isnull=True, person__isnull=False),
+                name="taste_exactly_one_target",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.user} - {self.genre or self.person}: {self.weight}"

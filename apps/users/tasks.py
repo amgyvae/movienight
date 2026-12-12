@@ -1,5 +1,4 @@
 from datetime import timedelta
-from typing import Optional
 
 from celery import shared_task
 from django.conf import settings
@@ -16,8 +15,8 @@ STALE_FRIEND_REQUEST_DAYS = 30
 @shared_task
 def send_verification_email(user_id: int) -> None:
     """Send the one time password to the user in the user's language."""
-    user: Optional[User] = User.objects.filter(id=user_id).first()
-    code: Optional[str] = OneTimePasswordCacheAccessor.get(user_id)
+    user: User | None = User.objects.filter(id=user_id).first()
+    code: str | None = OneTimePasswordCacheAccessor.get(user_id)
     if user is None or code is None:
         return
 
@@ -32,7 +31,7 @@ def send_verification_email(user_id: int) -> None:
 @shared_task
 def send_friend_request_email(friendship_id: int) -> None:
     """Tell the receiver about a new friend request in the receiver's language."""
-    friendship: Optional[Friendship] = (
+    friendship: Friendship | None = (
         Friendship.objects.select_related("from_user", "to_user")
         .filter(id=friendship_id)
         .first()

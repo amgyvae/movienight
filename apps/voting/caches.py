@@ -4,18 +4,12 @@ from django.core.cache import cache
 from django.db import transaction
 from django.db.models import Count, Q
 
+from apps.rooms.caches import RoomCardCacheAccessor
 from apps.voting.models import Candidate, Vote, VotingSession
 
 
 def invalidate_room_card(room_id: int) -> None:
-    """Use the rooms accessor when the rooms API is installed."""
-    try:
-        from apps.rooms.caches import RoomCardCacheAccessor
-    except ModuleNotFoundError as error:
-        if error.name != "apps.rooms.caches":
-            raise
-        return
-
+    """Drop the cached room card, because the voting state has changed."""
     RoomCardCacheAccessor.delete(room_id)
 
 
@@ -26,10 +20,12 @@ class VoteTallyCacheAccessor:
 
     @staticmethod
     def make_key(candidate_id: int) -> str:
+        """Redis key of the score of the candidate."""
         return f"voting:tally:{candidate_id}"
 
     @classmethod
     def get_many(cls, session_id: int, candidate_ids: Iterable[int]) -> dict[int, int]:
+        """Return the scores; rebuild the missing ones from the votes."""
         keys = {
             candidate_id: cls.make_key(candidate_id) for candidate_id in candidate_ids
         }
@@ -63,6 +59,7 @@ class VoteTallyCacheAccessor:
 
     @classmethod
     def delete_many(cls, candidate_ids: Iterable[int]) -> None:
+        """Delete the cached scores of the candidates."""
         cache.delete_many(
             [cls.make_key(candidate_id) for candidate_id in candidate_ids]
         )
@@ -75,5 +72,5 @@ class FinalizeLockCacheAccessor:
 
     @classmethod
     def acquire(cls, session_id: int) -> bool:
-        # Let the lease expire so a slow worker cannot delete a newer worker's key.
+        """Return True when this worker may finish the session."""
         return cache.add(f"voting:finalize:{session_id}", True, timeout=cls.TIMEOUT)

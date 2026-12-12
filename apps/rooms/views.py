@@ -1,7 +1,7 @@
-from typing import Any, Optional
+from typing import Any
 
 from django.db import transaction
-from django.db.models import Count, Q, QuerySet
+from django.db.models import Count, Prefetch, Q, QuerySet
 from django.utils.translation import gettext
 from rest_framework.decorators import action
 from rest_framework.permissions import BasePermission
@@ -44,9 +44,12 @@ from apps.rooms.serializers import (
     RoomCreateSerializer,
     RoomDetailSerializer,
     RoomInviteSerializer,
+    RoomJoinResultSerializer,
     RoomJoinSerializer,
     RoomListSerializer,
     RoomMemberCreateSerializer,
+    RoomMemberDetailSerializer,
+    RoomMemberFilterSerializer,
     RoomMemberListSerializer,
     RoomMemberUpdateSerializer,
     RoomUpdateSerializer,
@@ -64,7 +67,9 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
     OWNER_ACTIONS = ("partial_update", "destroy", "start")
     OPEN_ROOM_OWNER_ACTIONS = ("invite", "regenerate_code")
 
-    queryset = Room.objects.select_related("owner")
+    queryset = Room.objects.select_related("owner").prefetch_related(
+        Prefetch("members", queryset=RoomMember.objects.select_related("user"))
+    )
     permission_classes = (IsRoomMember,)
 
     def get_permissions(self) -> list[BasePermission]:
@@ -99,7 +104,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         """Return the room card from Redis or from the database."""
         room: Room = kwargs["object"]
         self.check_object_permissions(request, room)
-        data: Optional[dict[str, Any]] = RoomCardCacheAccessor.get(room.id)
+        data: dict[str, Any] | None = RoomCardCacheAccessor.get(room.id)
         if data is None:
             data = RoomDetailSerializer(room).data
             RoomCardCacheAccessor.set(room.id, data)
@@ -115,7 +120,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=room,
-            serializer_class=RoomDetailSerializer,
+            serializer_class=RoomCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -134,7 +139,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=room,
-            serializer_class=RoomDetailSerializer,
+            serializer_class=RoomUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Room")
@@ -167,7 +172,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
                 data={"detail": gettext("Too many wrong codes. Try again later.")},
                 status=HTTP_429_TOO_MANY_REQUESTS,
             )
-        room: Optional[Room] = Room.objects.filter(
+        room: Room | None = Room.objects.filter(
             code=kwargs["validated_data"]["code"]
         ).first()
         if room is None:
@@ -187,7 +192,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=room,
-            serializer_class=RoomDetailSerializer,
+            serializer_class=RoomJoinResultSerializer,
         )
 
     @action(
@@ -203,7 +208,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         room: Room = kwargs["object"]
         self.check_object_permissions(request, room)
         member_ids: set[int] = set(room.members.values_list("user_id", flat=True))
-        error: Optional[str] = None
+        error: str | None = None
         if room.status != Room.STATUS_OPEN:
             error = gettext("The room is not open.")
         elif len(member_ids) < MIN_MEMBERS_TO_START:
@@ -219,10 +224,13 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
         if error:
             return DRFResponse(data={"detail": error}, status=HTTP_400_BAD_REQUEST)
 
-        with transaction.atomic():
-            room.status = Room.STATUS_VOTING
-            room.save(update_fields=("status", "updated_at"))
+        try:
             VotingSession.start(room=room)
+        except ValueError as error:
+            return DRFResponse(
+                data={"detail": str(error)},
+                status=HTTP_400_BAD_REQUEST,
+            )
         RoomCardCacheAccessor.delete(room.id)
         transaction.on_commit(lambda: notify_voting_started.delay(room.id))
         return DRFResponse(
@@ -300,14 +308,14 @@ class RoomMemberViewSet(DRFResponseMixin, ViewSet):
             return [(IsOwnMembership | IsRoomOwner)()]
         return super().get_permissions()
 
+    @validate_serializer_data(serializer_class=RoomMemberFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the members of my rooms. ?room= filters by room."""
         members: QuerySet[RoomMember] = self.queryset.filter(
             room__members__user=request.user
         ).order_by("room_id", "created_at")
-        room_id: str = request.query_params.get("room", "")
-        if room_id.isdigit():
-            members = members.filter(room_id=room_id)
+        if "room" in kwargs["validated_data"]:
+            members = members.filter(room_id=kwargs["validated_data"]["room"])
         return self.get_drf_response(
             request=request,
             data=members,
@@ -324,7 +332,7 @@ class RoomMemberViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=member,
-            serializer_class=RoomMemberListSerializer,
+            serializer_class=RoomMemberDetailSerializer,
         )
 
     @validate_serializer_data(serializer_class=RoomMemberCreateSerializer)
@@ -335,7 +343,7 @@ class RoomMemberViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=member,
-            serializer_class=RoomMemberListSerializer,
+            serializer_class=RoomMemberCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -355,7 +363,7 @@ class RoomMemberViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=member,
-            serializer_class=RoomMemberListSerializer,
+            serializer_class=RoomMemberUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Member")

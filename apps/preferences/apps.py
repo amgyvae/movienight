@@ -2,7 +2,6 @@ from django.apps import AppConfig
 from django.utils.translation import gettext_lazy
 
 
-
 class PreferencesConfig(AppConfig):
     """Configuration of the preferences app."""
 

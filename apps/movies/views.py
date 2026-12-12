@@ -1,6 +1,6 @@
-from typing import Any, Optional
+from typing import Any
 
-from django.db.models import ProtectedError, QuerySet
+from django.db.models import Prefetch, ProtectedError, QuerySet
 from django.utils.translation import gettext
 from rest_framework.decorators import action
 from rest_framework.request import Request as DRFRequest
@@ -39,14 +39,18 @@ from apps.movies.serializers import (
     GenreUpdateSerializer,
     MovieCreateSerializer,
     MovieCreditCreateSerializer,
+    MovieCreditDetailSerializer,
+    MovieCreditFilterSerializer,
     MovieCreditListSerializer,
     MovieCreditUpdateSerializer,
     MovieDetailSerializer,
+    MovieFilterSerializer,
     MovieImportSerializer,
     MovieListSerializer,
     MovieUpdateSerializer,
     PersonCreateSerializer,
     PersonDetailSerializer,
+    PersonFilterSerializer,
     PersonListSerializer,
     PersonUpdateSerializer,
 )
@@ -69,7 +73,7 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
 
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return all genres from Redis or from the database."""
-        data: Optional[list[dict[str, Any]]] = GenreListCacheAccessor.get()
+        data: list[dict[str, Any]] | None = GenreListCacheAccessor.get()
         if data is None:
             data = GenreListSerializer(self.queryset.order_by("name"), many=True).data
             GenreListCacheAccessor.set(data)
@@ -92,7 +96,7 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=genre,
-            serializer_class=GenreDetailSerializer,
+            serializer_class=GenreCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -111,7 +115,7 @@ class GenreViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=genre,
-            serializer_class=GenreDetailSerializer,
+            serializer_class=GenreUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Genre")
@@ -151,10 +155,11 @@ class PersonViewSet(DRFResponseMixin, ViewSet):
     queryset = Person.objects.all()
     permission_classes = (IsStaffOrReadOnly,)
 
+    @validate_serializer_data(serializer_class=PersonFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return people page by page. ?search= filters by name."""
         people: QuerySet[Person] = self.queryset.order_by("name")
-        search: str = request.query_params.get("search", "")
+        search: str = kwargs["validated_data"].get("search", "")
         if search:
             people = people.filter(name__icontains=search)
         return self.get_drf_response(
@@ -180,7 +185,7 @@ class PersonViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=kwargs["serializer"].save(),
-            serializer_class=PersonDetailSerializer,
+            serializer_class=PersonCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -197,7 +202,7 @@ class PersonViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=kwargs["serializer"].save(),
-            serializer_class=PersonDetailSerializer,
+            serializer_class=PersonUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Person")
@@ -218,22 +223,29 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     POPULAR_LIMIT = 20
     SIMILAR_LIMIT = 10
 
-    queryset = Movie.objects.prefetch_related("genres")
+    queryset = Movie.objects.prefetch_related(
+        "genres",
+        Prefetch(
+            "credits",
+            queryset=MovieCredit.objects.select_related("person").order_by(
+                "role", "order"
+            ),
+        ),
+    )
     permission_classes = (IsStaffOrReadOnly,)
 
     @rate_limit(scope=SCOPE_USER_OR_IP, limit=30, period=PERIOD_MINUTE)
+    @validate_serializer_data(serializer_class=MovieFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return movies page by page. Filters: ?search=, ?genre=, ?year=."""
         movies: QuerySet[Movie] = self.queryset.order_by("-popularity")
-        search: str = request.query_params.get("search", "")
-        genre_id: str = request.query_params.get("genre", "")
-        year: str = request.query_params.get("year", "")
-        if search:
-            movies = movies.filter(title__icontains=search)
-        if genre_id.isdigit():
-            movies = movies.filter(genres__id=genre_id)
-        if year.isdigit():
-            movies = movies.filter(year=year)
+        filters: dict[str, Any] = kwargs["validated_data"]
+        if filters.get("search"):
+            movies = movies.filter(title__icontains=filters["search"])
+        if "genre" in filters:
+            movies = movies.filter(genres__id=filters["genre"])
+        if "year" in filters:
+            movies = movies.filter(year=filters["year"])
         return self.get_drf_response(
             request=request,
             data=movies,
@@ -246,7 +258,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     def retrieve(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return one movie from Redis or from the database."""
         movie: Movie = kwargs["object"]
-        data: Optional[dict[str, Any]] = MovieDetailCacheAccessor.get(movie.id)
+        data: dict[str, Any] | None = MovieDetailCacheAccessor.get(movie.id)
         if data is None:
             data = MovieDetailSerializer(movie).data
             MovieDetailCacheAccessor.set(movie.id, data)
@@ -260,7 +272,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=movie,
-            serializer_class=MovieDetailSerializer,
+            serializer_class=MovieCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -280,7 +292,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=movie,
-            serializer_class=MovieDetailSerializer,
+            serializer_class=MovieUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Movie")
@@ -306,7 +318,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     @rate_limit(scope=SCOPE_USER_OR_IP, limit=20, period=PERIOD_MINUTE)
     def popular(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the most popular movies from Redis or from the database."""
-        data: Optional[list[dict[str, Any]]] = PopularMoviesCacheAccessor.get()
+        data: list[dict[str, Any]] | None = PopularMoviesCacheAccessor.get()
         if data is None:
             movies = self.queryset.order_by("-popularity")[: self.POPULAR_LIMIT]
             data = MovieListSerializer(movies, many=True).data
@@ -384,12 +396,12 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
     queryset = MovieCredit.objects.select_related("person")
     permission_classes = (IsStaffOrReadOnly,)
 
+    @validate_serializer_data(serializer_class=MovieCreditFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return credits page by page. ?movie= filters by movie."""
         credits: QuerySet[MovieCredit] = self.queryset.order_by("movie_id", "order")
-        movie_id: str = request.query_params.get("movie", "")
-        if movie_id.isdigit():
-            credits = credits.filter(movie_id=movie_id)
+        if "movie" in kwargs["validated_data"]:
+            credits = credits.filter(movie_id=kwargs["validated_data"]["movie"])
         return self.get_drf_response(
             request=request,
             data=credits,
@@ -404,7 +416,7 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=kwargs["object"],
-            serializer_class=MovieCreditListSerializer,
+            serializer_class=MovieCreditDetailSerializer,
         )
 
     @validate_serializer_data(serializer_class=MovieCreditCreateSerializer)
@@ -415,7 +427,7 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=credit,
-            serializer_class=MovieCreditListSerializer,
+            serializer_class=MovieCreditCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -434,7 +446,7 @@ class MovieCreditViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=credit,
-            serializer_class=MovieCreditListSerializer,
+            serializer_class=MovieCreditUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(queryset=queryset, entity_name="Credit")

@@ -11,6 +11,8 @@ from rest_framework.serializers import (
     ValidationError,
 )
 
+from apps.core.filters import QueryFilterSerializer, id_filter
+from apps.core.mixins import WriteResponseMixin
 from apps.rooms.models import CODE_LENGTH, Room, RoomMember
 from apps.users.models import Friendship
 from apps.users.serializers import UserListSerializer
@@ -46,8 +48,10 @@ class RoomMemberListSerializer(RoomMemberBaseSerializer):
         )
 
 
-class RoomMemberCreateSerializer(RoomMemberBaseSerializer):
+class RoomMemberCreateSerializer(WriteResponseMixin, RoomMemberBaseSerializer):
     """Serializer for adding a friend to the room by its owner."""
+
+    response_fields = ("id", "is_ready", "created_at", "updated_at")
 
     class Meta(RoomMemberBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -77,8 +81,10 @@ class RoomMemberCreateSerializer(RoomMemberBaseSerializer):
         return attrs
 
 
-class RoomMemberUpdateSerializer(RoomMemberBaseSerializer):
+class RoomMemberUpdateSerializer(WriteResponseMixin, RoomMemberBaseSerializer):
     """Serializer for the ready flag of the own membership."""
+
+    response_fields = ("id", "room", "user", "created_at", "updated_at")
 
     class Meta(RoomMemberBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -140,8 +146,10 @@ class RoomDetailSerializer(RoomBaseSerializer):
         )
 
 
-class RoomCreateSerializer(RoomBaseSerializer):
+class RoomCreateSerializer(WriteResponseMixin, RoomBaseSerializer):
     """Serializer for creating a room."""
+
+    response_fields = ("id", "code", "status", "owner", "created_at", "updated_at")
 
     class Meta(RoomBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -149,8 +157,10 @@ class RoomCreateSerializer(RoomBaseSerializer):
         fields = ("name",)
 
 
-class RoomUpdateSerializer(RoomBaseSerializer):
+class RoomUpdateSerializer(WriteResponseMixin, RoomBaseSerializer):
     """Serializer for renaming a room."""
+
+    response_fields = ("id", "code", "status", "owner", "created_at", "updated_at")
 
     class Meta(RoomBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -178,3 +188,31 @@ class RoomInviteSerializer(Serializer):
         allow_empty=False,
         max_length=MAX_INVITES,
     )
+
+
+class RoomMemberDetailSerializer(RoomMemberListSerializer):
+    """Serializer for one object (retrieve and the answer of create/update)."""
+
+    class Meta(RoomMemberListSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (*RoomMemberListSerializer.Meta.fields, "updated_at")
+
+
+class RoomJoinResultSerializer(RoomBaseSerializer):
+    """Answer of the join endpoint: the room that the user has entered."""
+
+    class Meta(RoomBaseSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = ("id", "name", "code", "status", "created_at")
+        read_only_fields = fields
+
+
+# ----------------------------------------------
+# Filters of the GET requests
+#
+class RoomMemberFilterSerializer(QueryFilterSerializer):
+    """Query parameters of the members list: ?room=<id>."""
+
+    room = id_filter()

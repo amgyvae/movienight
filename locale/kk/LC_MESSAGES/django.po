@@ -33,3 +33,29 @@ msgstr "Қазақ"
 #: settings/urls.py:27
 msgid "Movie Night administration"
 msgstr "Movie Night әкімшілігі"
+
+#: apps/web/views.py
+msgid "Popular"
+msgstr "Танымал"
+
+#: apps/web/views.py
+msgid "The best of ratings"
+msgstr "Рейтинг бойынша үздік"
+
+#: apps/web/views.py
+msgid "New"
+msgstr "Жаңа"
+
+#: apps/web/views.py
+msgid "Titles"
+msgstr "Атауы бойынша"
+
+#: apps/web/views.py
+#, python-format
+msgid "%(h)d h %(m)02d min"
+msgstr "%(h)d сағ %(m)02d мин"
+
+#: apps/web/views.py
+#, python-format
+msgid "%(m)d min"
+msgstr "%(m)d мин"

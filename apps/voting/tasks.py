@@ -6,10 +6,8 @@ from django.core.mail import send_mail
 from django.db import transaction
 from django.db.models import Count, F, Q
 from django.utils import timezone, translation
-from django.utils.module_loading import module_has_submodule
 from django.utils.translation import gettext
 
-from apps import preferences
 from apps.movies.models import Movie
 from apps.preferences.models import TasteProfile, UserRating, WatchlistItem
 from apps.rooms.models import Room, RoomMember
@@ -27,24 +25,10 @@ MOVIE_POOL_SIZE = 300
 
 
 def _group_genre_weights(user_ids: list[int]) -> dict[int, float]:
-    totals = defaultdict(float)
-    uncached = []
-    accessor = None
-    if module_has_submodule(preferences, "caches"):
-        from apps.preferences import caches
-
-        accessor = getattr(caches, "TasteProfileCacheAccessor", None)
-
-    for user_id in user_ids:
-        profile = accessor.get(user_id) if accessor else None
-        if not profile:
-            uncached.append(user_id)
-            continue
-        for genre_id, weight in profile.items():
-            totals[int(genre_id)] += weight
-
+    """Return the average genre weight of the group from the taste profiles."""
+    totals: defaultdict[int, float] = defaultdict(float)
     rows = TasteProfile.objects.filter(
-        user_id__in=uncached, genre_id__isnull=False
+        user_id__in=user_ids, genre_id__isnull=False
     ).values_list("genre_id", "weight")
     for genre_id, weight in rows:
         totals[genre_id] += weight

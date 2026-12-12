@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Optional
+from typing import Any
 
 from django.core.cache import cache
 from django.utils.translation import gettext
@@ -27,7 +28,7 @@ def get_client_ip(request: DRFRequest) -> str:
     return request.META.get("REMOTE_ADDR", "unknown")
 
 
-def get_identifier(request: DRFRequest, scope: str) -> Optional[str]:
+def get_identifier(request: DRFRequest, scope: str) -> str | None:
     """Return who is counted: the user or the IP. None means login is needed."""
     user = request.user
     is_authenticated: bool = bool(user and user.is_authenticated)
@@ -60,7 +61,7 @@ def rate_limit(scope: str, limit: int, period: str = PERIOD_MINUTE) -> Callable:
             **kwargs: Any,
         ) -> DRFResponse:
             """Count the request in Redis and stop it when the limit is reached."""
-            identifier: Optional[str] = get_identifier(request, scope)
+            identifier: str | None = get_identifier(request, scope)
             if identifier is None:
                 return DRFResponse(
                     data={"detail": gettext("Authentication is required.")},

@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 from django.db import transaction
 from django.db.models import QuerySet
@@ -39,36 +39,38 @@ from apps.voting.models import (
 from apps.voting.permissions import IsSessionMember, IsSessionRoomOwner, IsVoteOwner
 from apps.voting.serializers import (
     CandidateCreateSerializer,
+    CandidateDetailSerializer,
+    CandidateFilterSerializer,
     CandidateListSerializer,
+    ResultDetailSerializer,
     ResultListSerializer,
     VoteCreateSerializer,
+    VoteDetailSerializer,
+    VoteFilterSerializer,
     VoteListSerializer,
     VoteUpdateSerializer,
     VotingSessionCreateSerializer,
+    VotingSessionDetailSerializer,
+    VotingSessionFilterSerializer,
     VotingSessionListSerializer,
     VotingSessionUpdateSerializer,
 )
 from apps.voting.tasks import finalize_session
 
 
-def filter_by_query_id(queryset: QuerySet, request: DRFRequest, name: str) -> QuerySet:
-    """Filter by ?<name>=<id> when the id is a number."""
-    value: str = request.query_params.get(name, "")
-    if value.isdigit():
-        return queryset.filter(**{f"{name}_id": value})
-    return queryset
-
-
 def lock_session(session_id: int) -> VotingSession:
+    """Get the session and lock its row until the end of the transaction."""
     return get_object_or_404(VotingSession.objects.select_for_update(), pk=session_id)
 
 
 def require_open_for_voting(session: VotingSession) -> None:
+    """Raise a 400 error when votes can no longer change."""
     if not session.is_open_for_voting:
         raise ValidationError({"detail": gettext("The session is not active.")})
 
 
 def invalidate_tally(candidate_id: int) -> None:
+    """Drop the cached score of the candidate after the transaction."""
     transaction.on_commit(
         lambda: VoteTallyCacheAccessor.delete_many([candidate_id]), robust=True
     )
@@ -115,14 +117,17 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
             return [IsSessionRoomOwner()]
         return super().get_permissions()
 
+    @validate_serializer_data(serializer_class=VotingSessionFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return the sessions of my rooms. ?room= filters by room."""
         sessions: QuerySet[VotingSession] = self.queryset.filter(
             room__members__user=request.user
         ).order_by("-created_at")
+        if "room" in kwargs["validated_data"]:
+            sessions = sessions.filter(room_id=kwargs["validated_data"]["room"])
         return self.get_drf_response(
             request=request,
-            data=filter_by_query_id(sessions, request, "room"),
+            data=sessions,
             serializer_class=VotingSessionListSerializer,
             many=True,
             paginator=CustomPageNumberPagination(),
@@ -137,7 +142,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=kwargs["object"],
-            serializer_class=VotingSessionListSerializer,
+            serializer_class=VotingSessionDetailSerializer,
         )
 
     @rate_limit(scope=SCOPE_USER, limit=2, period=PERIOD_MINUTE)
@@ -152,7 +157,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=session,
-            serializer_class=VotingSessionListSerializer,
+            serializer_class=VotingSessionCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -180,7 +185,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=session,
-            serializer_class=VotingSessionListSerializer,
+            serializer_class=VotingSessionUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(
@@ -214,6 +219,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         queryset=queryset, entity_name=gettext_lazy("Session")
     )
     def candidates(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return the candidate movies of the session."""
         session: VotingSession = kwargs["object"]
         self.check_object_permissions(request, session)
         return self.get_drf_response(
@@ -231,6 +237,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         queryset=queryset, entity_name=gettext_lazy("Session")
     )
     def next(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Return the next candidate that the user has not voted for."""
         session: VotingSession = kwargs["object"]
         self.check_object_permissions(request, session)
         if session.status != VotingSession.STATUS_ACTIVE:
@@ -267,6 +274,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         queryset=queryset, entity_name=gettext_lazy("Session")
     )
     def vote(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
+        """Save the vote of the user for a candidate of the session."""
         session: VotingSession = kwargs["object"]
         self.check_object_permissions(request, session)
         serializer = VoteCreateSerializer(data=request.data)
@@ -282,7 +290,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=vote,
-            serializer_class=VoteListSerializer,
+            serializer_class=VoteCreateSerializer,
             status_code=HTTP_201_CREATED if created else HTTP_200_OK,
         )
 
@@ -352,7 +360,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         """Return the winner of the session."""
         session: VotingSession = kwargs["object"]
         self.check_object_permissions(request, session)
-        result: Optional[Result] = (
+        result: Result | None = (
             Result.objects.select_related("movie")
             .prefetch_related("movie__genres")
             .filter(session=session)
@@ -385,6 +393,7 @@ class CandidateViewSet(DRFResponseMixin, ViewSet):
             return [IsSessionRoomOwner()]
         return super().get_permissions()
 
+    @validate_serializer_data(serializer_class=CandidateFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return candidates of my sessions. ?session= filters by session."""
         candidates: QuerySet[Candidate] = (
@@ -392,9 +401,13 @@ class CandidateViewSet(DRFResponseMixin, ViewSet):
             .prefetch_related("movie__genres")
             .order_by("session_id", "position")
         )
+        if "session" in kwargs["validated_data"]:
+            candidates = candidates.filter(
+                session_id=kwargs["validated_data"]["session"]
+            )
         return self.get_drf_response(
             request=request,
-            data=filter_by_query_id(candidates, request, "session"),
+            data=candidates,
             serializer_class=CandidateListSerializer,
             many=True,
             paginator=CustomPageNumberPagination(),
@@ -409,7 +422,7 @@ class CandidateViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=kwargs["object"],
-            serializer_class=CandidateListSerializer,
+            serializer_class=CandidateDetailSerializer,
         )
 
     @validate_serializer_data(serializer_class=CandidateCreateSerializer)
@@ -436,7 +449,7 @@ class CandidateViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=candidate,
-            serializer_class=CandidateListSerializer,
+            serializer_class=CandidateCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -463,14 +476,16 @@ class VoteViewSet(DRFResponseMixin, ViewSet):
     queryset = Vote.objects.select_related("candidate__session")
     permission_classes = (IsVoteOwner,)
 
+    @validate_serializer_data(serializer_class=VoteFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return my votes. ?session= filters by session."""
         votes: QuerySet[Vote] = self.queryset.filter(user=request.user).order_by(
             "-created_at"
         )
-        session_id: str = request.query_params.get("session", "")
-        if session_id.isdigit():
-            votes = votes.filter(candidate__session_id=session_id)
+        if "session" in kwargs["validated_data"]:
+            votes = votes.filter(
+                candidate__session_id=kwargs["validated_data"]["session"]
+            )
         return self.get_drf_response(
             request=request,
             data=votes,
@@ -489,7 +504,7 @@ class VoteViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=vote,
-            serializer_class=VoteListSerializer,
+            serializer_class=VoteDetailSerializer,
         )
 
     @rate_limit(scope=SCOPE_USER, limit=60, period=PERIOD_MINUTE)
@@ -501,7 +516,7 @@ class VoteViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=vote,
-            serializer_class=VoteListSerializer,
+            serializer_class=VoteCreateSerializer,
             status_code=HTTP_201_CREATED if created else HTTP_200_OK,
         )
 
@@ -529,7 +544,7 @@ class VoteViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=vote,
-            serializer_class=VoteListSerializer,
+            serializer_class=VoteUpdateSerializer,
         )
 
     @rate_limit(scope=SCOPE_USER, limit=60, period=PERIOD_MINUTE)
@@ -577,5 +592,5 @@ class ResultViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=result,
-            serializer_class=ResultListSerializer,
+            serializer_class=ResultDetailSerializer,
         )

@@ -5,3 +5,6 @@ extend-exclude = ["*/migrations/*"]
 
 [tool.ruff.lint]
 select = ["E", "F", "I"]
+
+[tool.ruff.lint.per-file-ignores]
+"settings/**/*.py" = ["F403", "F405", "E402"]

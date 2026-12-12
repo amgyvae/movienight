@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 from django.core.cache import cache
 
@@ -10,7 +10,7 @@ class GenreListCacheAccessor:
     TIMEOUT = 60 * 60 * 24  # 24 hours
 
     @classmethod
-    def get(cls) -> Optional[list[dict[str, Any]]]:
+    def get(cls) -> list[dict[str, Any]] | None:
         """Return the saved list or None."""
         return cache.get(cls.KEY)
 
@@ -37,7 +37,7 @@ class MovieDetailCacheAccessor:
         return f"{cls.KEY_PREFIX}:{movie_id}"
 
     @classmethod
-    def get(cls, movie_id: int) -> Optional[dict[str, Any]]:
+    def get(cls, movie_id: int) -> dict[str, Any] | None:
         """Return the saved movie data or None."""
         return cache.get(cls.make_key(movie_id))
 
@@ -59,7 +59,7 @@ class PopularMoviesCacheAccessor:
     TIMEOUT = 60 * 30  # 30 minutes
 
     @classmethod
-    def get(cls) -> Optional[list[dict[str, Any]]]:
+    def get(cls) -> list[dict[str, Any]] | None:
         """Return the saved list or None."""
         return cache.get(cls.KEY)
 

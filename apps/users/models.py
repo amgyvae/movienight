@@ -11,9 +11,12 @@ from django.db.models import (
     PROTECT,
     BooleanField,
     CharField,
+    CheckConstraint,
     EmailField,
+    F,
     ForeignKey,
     ImageField,
+    Q,
     TextField,
     UniqueConstraint,
 )
@@ -177,11 +180,16 @@ class Friendship(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Friendship")
         verbose_name_plural = gettext_lazy("Friendships")
+        ordering = ("-created_at",)
         constraints = [
             UniqueConstraint(
                 fields=("from_user", "to_user"),
                 name="unique_friendship_request",
-            )
+            ),
+            CheckConstraint(
+                condition=~Q(from_user=F("to_user")),
+                name="friendship_not_with_self",
+            ),
         ]
 
     def __str__(self) -> str:

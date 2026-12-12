@@ -1,4 +1,4 @@
-from typing import Any, Optional
+from typing import Any
 
 from django.conf import settings
 from django.core.cache import cache
@@ -17,7 +17,7 @@ class RoomCardCacheAccessor:
         return f"{cls.KEY_PREFIX}:{room_id}:{language}"
 
     @classmethod
-    def get(cls, room_id: int) -> Optional[dict[str, Any]]:
+    def get(cls, room_id: int) -> dict[str, Any] | None:
         """Return the saved card in the active language or None."""
         return cache.get(cls.make_key(room_id, translation.get_language()))
 

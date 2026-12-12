@@ -44,16 +44,22 @@ from apps.users.permissions import (
 from apps.users.serializers import (
     EmailVerificationSerializer,
     FriendshipCreateSerializer,
+    FriendshipDetailSerializer,
     FriendshipListSerializer,
     FriendshipUpdateSerializer,
+    LogoutSerializer,
     TokenRefreshSerializer,
     UserCreateSerializer,
     UserDetailSerializer,
+    UserFilterSerializer,
     UserListSerializer,
     UserLoginSerializer,
     UserUpdateSerializer,
 )
 from apps.users.tasks import send_friend_request_email, send_verification_email
+
+ACCESS_TOKEN_HEADER = "X-Access-Token"
+REFRESH_TOKEN_HEADER = "X-Refresh-Token"
 
 
 class UserViewSet(DRFResponseMixin, ViewSet):
@@ -62,10 +68,11 @@ class UserViewSet(DRFResponseMixin, ViewSet):
     queryset = User.objects.filter(is_active=True)
     permission_classes = (IsUserOwnerOrAdmin,)
 
+    @validate_serializer_data(serializer_class=UserFilterSerializer)
     def list(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Return active users page by page. ?search= filters by username."""
         users: QuerySet[User] = self.queryset.order_by("username")
-        search: str = request.query_params.get("search", "")
+        search: str = kwargs["validated_data"].get("search", "")
         if search:
             users = users.filter(username__icontains=search)
         return self.get_drf_response(
@@ -107,7 +114,7 @@ class UserViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=user,
-            serializer_class=UserDetailSerializer,
+            serializer_class=UserUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(
@@ -138,7 +145,7 @@ class UserViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=user,
-            serializer_class=UserDetailSerializer,
+            serializer_class=UserCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -163,6 +170,10 @@ class UserViewSet(DRFResponseMixin, ViewSet):
                 "refresh": str(refresh_token),
             },
             status=HTTP_200_OK,
+            headers={
+                ACCESS_TOKEN_HEADER: str(refresh_token.access_token),
+                REFRESH_TOKEN_HEADER: str(refresh_token),
+            },
         )
 
     @action(
@@ -195,6 +206,7 @@ class UserViewSet(DRFResponseMixin, ViewSet):
         return DRFResponse(
             data={"access": str(refresh_token.access_token)},
             status=HTTP_200_OK,
+            headers={ACCESS_TOKEN_HEADER: str(refresh_token.access_token)},
         )
 
     @action(
@@ -203,7 +215,7 @@ class UserViewSet(DRFResponseMixin, ViewSet):
         url_path="logout",
         url_name="logout",
     )
-    @validate_serializer_data(serializer_class=TokenRefreshSerializer)
+    @validate_serializer_data(serializer_class=LogoutSerializer)
     def logout(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Block the refresh token in Redis until it expires."""
         try:
@@ -346,7 +358,7 @@ class FriendshipViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=friendship,
-            serializer_class=FriendshipListSerializer,
+            serializer_class=FriendshipDetailSerializer,
         )
 
     @rate_limit(scope=SCOPE_USER, limit=10, period=PERIOD_MINUTE)
@@ -358,7 +370,7 @@ class FriendshipViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=friendship,
-            serializer_class=FriendshipListSerializer,
+            serializer_class=FriendshipCreateSerializer,
             status_code=HTTP_201_CREATED,
         )
 
@@ -378,7 +390,7 @@ class FriendshipViewSet(DRFResponseMixin, ViewSet):
         return self.get_drf_response(
             request=request,
             data=friendship,
-            serializer_class=FriendshipListSerializer,
+            serializer_class=FriendshipUpdateSerializer,
         )
 
     @find_queryset_object_by_query_pk(

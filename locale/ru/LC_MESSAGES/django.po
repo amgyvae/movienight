@@ -33,3 +33,29 @@ msgstr "Казахский"
 #: settings/urls.py:27
 msgid "Movie Night administration"
 msgstr "Администрирование Movie Night"
+
+#: apps/web/views.py
+msgid "Popular"
+msgstr "Популярные"
+
+#: apps/web/views.py
+msgid "The best of ratings"
+msgstr "Лучшие по рейтингу"
+
+#: apps/web/views.py
+msgid "New"
+msgstr "Новинки"
+
+#: apps/web/views.py
+msgid "Titles"
+msgstr "По названию"
+
+#: apps/web/views.py
+#, python-format
+msgid "%(h)d h %(m)02d min"
+msgstr "%(h)d ч %(m)02d мин"
+
+#: apps/web/views.py
+#, python-format
+msgid "%(m)d min"
+msgstr "%(m)d мин"

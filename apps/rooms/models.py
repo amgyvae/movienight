@@ -6,6 +6,7 @@ from django.db.models import (
     BooleanField,
     CharField,
     ForeignKey,
+    Index,
     UniqueConstraint,
 )
 from django.utils.translation import gettext_lazy
@@ -63,6 +64,8 @@ class Room(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Room")
         verbose_name_plural = gettext_lazy("Rooms")
+        ordering = ("-created_at",)
+        indexes = [Index(fields=("status",), name="room_status_idx")]
 
     def __str__(self) -> str:
         return f"{self.name} ({self.code})"

@@ -1,6 +1,5 @@
 import secrets
 import time
-from typing import Optional
 
 from django.core.cache import cache
 
@@ -19,9 +18,9 @@ class PreferredLanguageCacheAccessor:
         return f"{cls.KEY_PREFIX}:{user_id}"
 
     @classmethod
-    def get(cls, user_id: int) -> Optional[str]:
+    def get(cls, user_id: int) -> str | None:
         """Return the language from Redis. If it is not there, from the database."""
-        language: Optional[str] = cache.get(cls.make_key(user_id))
+        language: str | None = cache.get(cls.make_key(user_id))
         if language is None:
             language = (
                 User.objects.filter(id=user_id)
@@ -64,14 +63,14 @@ class OneTimePasswordCacheAccessor:
         return code
 
     @classmethod
-    def get(cls, user_id: int) -> Optional[str]:
+    def get(cls, user_id: int) -> str | None:
         """Return the saved code or None if it has expired."""
         return cache.get(cls.make_key(user_id))
 
     @classmethod
     def check(cls, user_id: int, code: str) -> bool:
         """Compare the code with the saved one. A correct code is deleted."""
-        saved_code: Optional[str] = cls.get(user_id)
+        saved_code: str | None = cls.get(user_id)
         # Bytes, not str: compare_digest fails on non-ASCII strings.
         if saved_code is None or not secrets.compare_digest(
             saved_code.encode(), code.encode()

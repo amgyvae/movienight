@@ -30,10 +30,13 @@ ACTIVE_STATUSES = (ImportJob.STATUS_PENDING, ImportJob.STATUS_PROCESSING)
 
 
 class ImportLeaseLost(Exception):
+    """The lock of the import was lost, so the worker must stop."""
+
     pass
 
 
-def match_movie(title, year):
+def match_movie(title: str, year: int) -> tuple[Movie | None, str]:
+    """Find exactly one movie by title and year; else return the reason."""
     matches = list(
         Movie.objects.filter(
             Q(title__iexact=title)
@@ -51,7 +54,8 @@ def match_movie(title, year):
     return None, reason
 
 
-def parse_row(row):
+def parse_row(row: dict[str, str]) -> tuple:
+    """Read one CSV row: title, year, rating, date, review and error reason."""
     title = (row.get("Name") or "").strip()
     year = None
     rating = None
@@ -77,7 +81,14 @@ def parse_row(row):
     return title, year, rating, watched_at, review, ""
 
 
-def save_imported_rating(job, movie, raw_rating, watched_at=None, review=""):
+def save_imported_rating(
+    job: ImportJob,
+    movie: Movie,
+    raw_rating: float,
+    watched_at: date | None = None,
+    review: str = "",
+) -> None:
+    """Save the rating of the file unless a manual rating exists."""
     existing = UserRating.objects.filter(user_id=job.user_id, movie=movie).first()
     # An explicit manual rating takes precedence over a file import.
     if existing and existing.source == UserRating.SOURCE_MANUAL:
@@ -96,7 +107,8 @@ def save_imported_rating(job, movie, raw_rating, watched_at=None, review=""):
 
 
 @shared_task(time_limit=3300, soft_time_limit=3240)
-def process_import_job(job_id, lock_token=None):
+def process_import_job(job_id: int, lock_token: str | None = None) -> None:
+    """Read the CSV file of the job and save the matched ratings."""
     job = ImportJob.objects.filter(pk=job_id).first()
     if job is None:
         return
@@ -184,7 +196,8 @@ def process_import_job(job_id, lock_token=None):
 
 
 @shared_task
-def recalculate_taste_profile(user_id):
+def recalculate_taste_profile(user_id: int) -> int:
+    """Rebuild the taste profile of the user from the ratings."""
     with transaction.atomic():
         user = get_user_model().objects.select_for_update().filter(pk=user_id).first()
         if user is None:
@@ -217,7 +230,7 @@ def recalculate_taste_profile(user_id):
 
 
 @shared_task(time_limit=3300, soft_time_limit=3240)
-def retry_unmatched_entries():
+def retry_unmatched_entries() -> int:
     """Hourly: retry a bounded batch against films added to the local catalog."""
     user_ids = list(
         UnmatchedEntry.objects.filter(

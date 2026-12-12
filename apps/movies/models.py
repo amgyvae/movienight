@@ -4,11 +4,13 @@ from django.db.models import (
     CharField,
     FloatField,
     ForeignKey,
+    Index,
     IntegerField,
     ManyToManyField,
     PositiveBigIntegerField,
     PositiveIntegerField,
     TextField,
+    UniqueConstraint,
 )
 from django.utils.translation import gettext_lazy
 
@@ -46,6 +48,7 @@ class Genre(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Genre")
         verbose_name_plural = gettext_lazy("Genres")
+        ordering = ("name",)
 
     def __str__(self) -> str:
         return self.name
@@ -82,6 +85,7 @@ class Person(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Person")
         verbose_name_plural = gettext_lazy("People")
+        ordering = ("name",)
 
     def __str__(self) -> str:
         return self.name
@@ -180,6 +184,11 @@ class Movie(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Movie")
         verbose_name_plural = gettext_lazy("Movies")
+        ordering = ("-popularity",)
+        indexes = [
+            Index(fields=("year",), name="movie_year_idx"),
+            Index(fields=("-popularity",), name="movie_popularity_idx"),
+        ]
 
     def __str__(self) -> str:
         return f"{self.title} ({self.year})"
@@ -224,6 +233,13 @@ class MovieCredit(AbstractBaseModel):
 
         verbose_name = gettext_lazy("Movie credit")
         verbose_name_plural = gettext_lazy("Movie credits")
+        ordering = ("movie_id", "role", "order")
+        constraints = [
+            UniqueConstraint(
+                fields=("movie", "person", "role"),
+                name="unique_movie_person_role",
+            ),
+        ]
 
     def __str__(self) -> str:
         return f"{self.movie} - {self.person} ({self.get_role_display()})"

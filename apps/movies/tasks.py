@@ -2,7 +2,11 @@ from typing import Any
 
 from celery import shared_task
 
-from apps.movies.caches import MovieDetailCacheAccessor, PopularMoviesCacheAccessor
+from apps.movies.caches import (
+    GenreListCacheAccessor,
+    MovieDetailCacheAccessor,
+    PopularMoviesCacheAccessor,
+)
 from apps.movies.models import Genre, Movie, MovieCredit, Person
 from apps.movies.tmdb import TMDBClient, TMDBError
 
@@ -91,6 +95,8 @@ def import_movie_from_tmdb(tmdb_id: int) -> int:
     save_genres(movie, data)
     save_credits(movie, english.get("credits", {}))
     MovieDetailCacheAccessor.delete(movie.id)
+    GenreListCacheAccessor.delete()
+    PopularMoviesCacheAccessor.delete()
     return movie.id
 
 

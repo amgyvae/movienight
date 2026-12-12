@@ -12,6 +12,8 @@ from rest_framework.serializers import (
     ValidationError,
 )
 
+from apps.core.filters import SearchFilterSerializer
+from apps.core.mixins import WriteResponseMixin
 from apps.users.caches import PreferredLanguageCacheAccessor
 from apps.users.models import Friendship, User
 
@@ -62,7 +64,7 @@ class UserDetailSerializer(UserBaseSerializer):
         )
 
 
-class UserCreateSerializer(UserBaseSerializer):
+class UserCreateSerializer(WriteResponseMixin, UserBaseSerializer):
     """Serializer for the registration of a new user."""
 
     password = CharField(write_only=True)
@@ -95,8 +97,10 @@ class UserCreateSerializer(UserBaseSerializer):
         return User.objects.create_user(**validated_data)
 
 
-class UserUpdateSerializer(UserBaseSerializer):
+class UserUpdateSerializer(WriteResponseMixin, UserBaseSerializer):
     """Serializer for updating the own profile."""
+
+    response_fields = ("id", "email", "is_email_verified", "created_at", "updated_at")
 
     class Meta(UserBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -180,8 +184,10 @@ class FriendshipListSerializer(FriendshipBaseSerializer):
         )
 
 
-class FriendshipCreateSerializer(FriendshipBaseSerializer):
+class FriendshipCreateSerializer(WriteResponseMixin, FriendshipBaseSerializer):
     """Serializer for sending a friend request."""
+
+    response_fields = ("id", "from_user", "status", "created_at", "updated_at")
 
     class Meta(FriendshipBaseSerializer.Meta):
         """Meta data of the Serializer."""
@@ -205,8 +211,10 @@ class FriendshipCreateSerializer(FriendshipBaseSerializer):
         return value
 
 
-class FriendshipUpdateSerializer(FriendshipBaseSerializer):
+class FriendshipUpdateSerializer(WriteResponseMixin, FriendshipBaseSerializer):
     """Serializer for accepting or rejecting a friend request."""
+
+    response_fields = ("id", "from_user", "to_user", "created_at", "updated_at")
 
     ANSWER_STATUSES = (Friendship.STATUS_ACCEPTED, Friendship.STATUS_REJECTED)
 
@@ -222,3 +230,23 @@ class FriendshipUpdateSerializer(FriendshipBaseSerializer):
                 gettext_lazy("Status can only be accepted or rejected.")
             )
         return value
+
+
+class FriendshipDetailSerializer(FriendshipListSerializer):
+    """Serializer for one object (retrieve and the answer of create/update)."""
+
+    class Meta(FriendshipListSerializer.Meta):
+        """Meta data of the Serializer."""
+
+        fields = (*FriendshipListSerializer.Meta.fields, "updated_at")
+
+
+class LogoutSerializer(TokenRefreshSerializer):
+    """Serializer for the refresh token that must be blocked (logout)."""
+
+
+# ----------------------------------------------
+# Filters of the GET requests
+#
+class UserFilterSerializer(SearchFilterSerializer):
+    """Query parameters of the users list: ?search=<username>."""

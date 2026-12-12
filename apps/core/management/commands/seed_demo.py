@@ -1,15 +1,26 @@
+from datetime import timedelta
 from typing import Any
 
+from django.core.files.base import ContentFile
 from django.core.management.base import BaseCommand
 from django.db import transaction
+from django.utils import timezone
 
-from apps.movies.models import Genre, Movie
-from apps.preferences.models import UserRating
+from apps.movies.models import Genre, Movie, MovieCredit, Person
+from apps.preferences.models import (
+    ImportJob,
+    UnmatchedEntry,
+    UserRating,
+    WatchlistItem,
+)
+from apps.preferences.tasks import recalculate_taste_profile
 from apps.rooms.models import Room, RoomMember
 from apps.users.models import Friendship, User
+from apps.voting.models import Candidate, Result, Vote, VotingSession
 
 DEMO_PASSWORD = "Movie12345!"
 DEMO_ROOM_CODE = "DEMO26"
+FINISHED_ROOM_CODE = "DONE26"
 
 DEMO_USERS = (
     ("nuray@test.com", "nuray", "ru"),
@@ -51,6 +62,35 @@ DEMO_MOVIES = (
     (98, "Gladiator", "Гладиатор", 2000, 8.2, 68.0, (28, 18)),
 )
 
+# (tmdb_id, name, role, movie tmdb ids)
+DEMO_PEOPLE = (
+    (525, "Christopher Nolan", Person.ROLE_DIRECTOR, (27205, 157336, 155)),
+    (6193, "Leonardo DiCaprio", Person.ROLE_ACTOR, (27205,)),
+    (10297, "Matthew McConaughey", Person.ROLE_ACTOR, (157336,)),
+    (3894, "Christian Bale", Person.ROLE_ACTOR, (155,)),
+    (6384, "Keanu Reeves", Person.ROLE_ACTOR, (603,)),
+    (1, "Denis Villeneuve", Person.ROLE_DIRECTOR, (438631, 329865)),
+)
+
+# Movies of the watchlist of each user: (tmdb_id, is_watched)
+DEMO_WATCHLIST = {
+    "nuray": ((603, False), (438631, False), (27205, True)),
+    "margulan": ((680, False), (550, True)),
+    "amina": ((329865, False),),
+}
+
+DEMO_IMPORT_CSV = (
+    "Date,Name,Year,Letterboxd URI,Rating\n"
+    "2026-01-02,Inception,2010,https://boxd.it/1,4.5\n"
+    "2026-01-03,Unknown Film,2020,https://boxd.it/2,3.0\n"
+)
+FINISHED_ROUND_VOTES = (
+    # (movie tmdb id, group score, {username: value})
+    (603, 0.9, {"nuray": Vote.VALUE_LIKE, "margulan": Vote.VALUE_LIKE}),
+    (438631, 0.7, {"nuray": Vote.VALUE_LIKE, "amina": Vote.VALUE_DISLIKE}),
+    (680, 0.4, {"margulan": Vote.VALUE_DISLIKE, "amina": Vote.VALUE_DISLIKE}),
+)
+
 # Every user rated some movies (0-10), the rest are left for the voting.
 DEMO_RATINGS = {
     "nuray": {27205: 9.0, 13: 6.0},
@@ -62,15 +102,20 @@ DEMO_RATINGS = {
 class Command(BaseCommand):
     """python manage.py seed_demo -- demo data for Postman and the defense."""
 
-    help = "Create demo users, movies, ratings and a room."
+    help = "Fill every model: users, movies, people, ratings, rooms and voting."
 
     @transaction.atomic
     def handle(self, *args: Any, **options: Any) -> None:
+        """Create all demo data; safe to run again."""
         users: dict[str, User] = self.create_users()
         self.create_friendships(users)
         movies: dict[int, Movie] = self.create_movies()
         self.create_ratings(users, movies)
         self.create_room(users)
+        self.create_people_and_credits(movies)
+        self.create_watchlist(users, movies)
+        self.create_import_job(users)
+        self.create_finished_voting(users, movies)
         self.create_taste_profiles(users)
         self.stdout.write(
             self.style.SUCCESS(
@@ -80,16 +125,100 @@ class Command(BaseCommand):
         )
 
     def create_taste_profiles(self, users: dict[str, User]) -> None:
-        """Calculate taste profiles once preferences/tasks.py exists (part D)."""
-        try:
-            from apps.preferences.tasks import recalculate_taste_profile
-        except ImportError:
-            self.stdout.write(
-                "Taste profiles skipped: apps/preferences/tasks.py is not ready yet."
+        """Calculate taste profiles synchronously, without Celery."""
+        for user in users.values():
+            recalculate_taste_profile(user.id)
+
+    def create_people_and_credits(self, movies: dict[int, Movie]) -> None:
+        """Actors and directors with their credits in the movies."""
+        for tmdb_id, name, role, movie_ids in DEMO_PEOPLE:
+            person, _ = Person.objects.get_or_create(
+                tmdb_id=tmdb_id,
+                defaults={"name": name, "known_for": role},
             )
+            for order, movie_id in enumerate(movie_ids):
+                MovieCredit.objects.get_or_create(
+                    movie=movies[movie_id],
+                    person=person,
+                    role=role,
+                    defaults={"order": order},
+                )
+
+    def create_watchlist(
+        self, users: dict[str, User], movies: dict[int, Movie]
+    ) -> None:
+        """Movies that every user wants to watch."""
+        for username, items in DEMO_WATCHLIST.items():
+            for tmdb_id, is_watched in items:
+                WatchlistItem.objects.update_or_create(
+                    user=users[username],
+                    movie=movies[tmdb_id],
+                    defaults={"is_watched": is_watched},
+                )
+
+    def create_import_job(self, users: dict[str, User]) -> None:
+        """Completed Letterboxd import with one row that was not matched."""
+        user = users["nuray"]
+        if ImportJob.objects.filter(user=user).exists():
+            return
+        job = ImportJob(
+            user=user,
+            source=UserRating.SOURCE_LETTERBOXD,
+            status=ImportJob.STATUS_COMPLETED,
+            total=2,
+            matched=1,
+            failed=1,
+        )
+        job.file.save("demo_letterboxd.csv", ContentFile(DEMO_IMPORT_CSV), save=True)
+        UnmatchedEntry.objects.create(
+            job=job,
+            title="Unknown Film",
+            year=2020,
+            raw_rating=3.0,
+            reason=UnmatchedEntry.REASON_NOT_FOUND,
+        )
+
+    def create_finished_voting(
+        self, users: dict[str, User], movies: dict[int, Movie]
+    ) -> None:
+        """Finished room: one voting round with candidates, votes and result."""
+        room, created = Room.objects.get_or_create(
+            code=FINISHED_ROOM_CODE,
+            defaults={
+                "name": "Last Saturday",
+                "owner": users["nuray"],
+                "status": Room.STATUS_FINISHED,
+            },
+        )
+        if not created:
             return
         for user in users.values():
-            recalculate_taste_profile(user.id)  # synchronous call, no Celery
+            RoomMember.objects.get_or_create(room=room, user=user, is_ready=True)
+        now = timezone.now()
+        session = VotingSession.objects.create(
+            room=room,
+            round_number=1,
+            status=VotingSession.STATUS_FINISHED,
+            expires_at=now - timedelta(hours=1),
+            finished_at=now - timedelta(hours=1),
+        )
+        winner: Movie | None = None
+        winner_likes = -1
+        for position, (tmdb_id, score, votes) in enumerate(FINISHED_ROUND_VOTES):
+            candidate = Candidate.objects.create(
+                session=session,
+                movie=movies[tmdb_id],
+                group_score=score,
+                position=position,
+            )
+            for username, value in votes.items():
+                Vote.objects.create(
+                    candidate=candidate, user=users[username], value=value
+                )
+            likes = list(votes.values()).count(Vote.VALUE_LIKE)
+            if likes > winner_likes:
+                winner, winner_likes = movies[tmdb_id], likes
+        Result.objects.create(session=session, movie=winner, likes_count=winner_likes)
 
     def create_users(self) -> dict[str, User]:
         """Three verified users with different languages."""

@@ -1,5 +1,6 @@
+from collections.abc import Callable
 from functools import wraps
-from typing import Any, Callable, Optional, Type
+from typing import Any
 
 from django.db.models import Manager, Model, QuerySet
 from django.utils.translation import gettext
@@ -8,11 +9,13 @@ from rest_framework.response import Response as DRFResponse
 from rest_framework.serializers import Serializer
 from rest_framework.status import HTTP_400_BAD_REQUEST, HTTP_404_NOT_FOUND
 
+from apps.core.utils import is_valid_id
+
 WRITE_METHODS = ("POST", "PUT", "PATCH")
 
 
 def validate_serializer_data(
-    serializer_class: Type[Serializer],
+    serializer_class: type[Serializer],
     many: bool = False,
 ) -> Callable:
     """Validate the request data with the serializer or return 400."""
@@ -57,8 +60,13 @@ def validate_serializer_data(
 def find_queryset_object_by_query_pk(
     queryset: QuerySet[Model] | Manager[Model],
     entity_name: str,
+    owner_field: str | None = None,
 ) -> Callable:
-    """Find the object by the pk from the URL or return 400/404."""
+    """Find the object by the pk from the URL or return 400/404.
+
+    With ``owner_field`` only the objects of the current user are searched,
+    so the objects of other users are answered with 404.
+    """
 
     def decorator(func: Callable) -> Callable:
         """Wrap the view method."""
@@ -71,8 +79,8 @@ def find_queryset_object_by_query_pk(
             **kwargs: Any,
         ) -> DRFResponse:
             """Put the found object into kwargs["object"]."""
-            pk: Optional[str] = kwargs.get("pk")
-            if not pk or not str(pk).isdigit():
+            pk: str | None = kwargs.get("pk")
+            if not pk or not is_valid_id(pk):
                 return DRFResponse(
                     data={
                         "detail": gettext("%(entity)s ID must be a number.")
@@ -81,7 +89,10 @@ def find_queryset_object_by_query_pk(
                     status=HTTP_400_BAD_REQUEST,
                 )
             try:
-                kwargs["object"] = queryset.get(pk=pk)
+                found: QuerySet[Model] | Manager[Model] = queryset
+                if owner_field:
+                    found = found.filter(**{owner_field: request.user})
+                kwargs["object"] = found.get(pk=pk)
             except queryset.model.DoesNotExist:
                 return DRFResponse(
                     data={

@@ -1,5 +1,4 @@
 from datetime import timedelta
-from typing import Optional
 
 from celery import shared_task
 from django.conf import settings
@@ -18,9 +17,7 @@ STALE_VOTING_HOURS = 48
 @shared_task
 def send_room_invites(room_id: int, user_ids: list[int]) -> int:
     """On demand: send the room code to every friend in the friend's language."""
-    room: Optional[Room] = (
-        Room.objects.select_related("owner").filter(id=room_id).first()
-    )
+    room: Room | None = Room.objects.select_related("owner").filter(id=room_id).first()
     if room is None or room.status != Room.STATUS_OPEN:
         return 0
     sent_count = 0
@@ -40,7 +37,7 @@ def send_room_invites(room_id: int, user_ids: list[int]) -> int:
 @shared_task
 def notify_voting_started(room_id: int) -> int:
     """On demand: tell every member in the member's language that voting started."""
-    room: Optional[Room] = Room.objects.filter(id=room_id).first()
+    room: Room | None = Room.objects.filter(id=room_id).first()
     if room is None:
         return 0
     sent_count = 0
