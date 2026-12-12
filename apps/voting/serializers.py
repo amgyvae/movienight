@@ -313,9 +313,6 @@ class VotingSessionDetailSerializer(VotingSessionListSerializer):
         fields = (*VotingSessionListSerializer.Meta.fields, "room_name")
 
 
-# ----------------------------------------------
-# Filters of the GET requests
-#
 class VotingSessionFilterSerializer(QueryFilterSerializer):
     """Query parameters of the sessions list: ?room=<id>."""
 

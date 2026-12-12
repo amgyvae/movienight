@@ -209,9 +209,6 @@ class RoomJoinResultSerializer(RoomBaseSerializer):
         read_only_fields = fields
 
 
-# ----------------------------------------------
-# Filters of the GET requests
-#
 class RoomMemberFilterSerializer(QueryFilterSerializer):
     """Query parameters of the members list: ?room=<id>."""
 

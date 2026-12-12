@@ -347,9 +347,6 @@ class ImportJobStatusSerializer(ImportJobBaseSerializer):
         read_only_fields = fields
 
 
-# ----------------------------------------------
-# Filters of the GET requests
-#
 class UserRatingFilterSerializer(QueryFilterSerializer):
     """Query parameters of the ratings list: ?source=, ?movie=<id>."""
 

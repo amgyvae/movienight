@@ -245,8 +245,5 @@ class LogoutSerializer(TokenRefreshSerializer):
     """Serializer for the refresh token that must be blocked (logout)."""
 
 
-# ----------------------------------------------
-# Filters of the GET requests
-#
 class UserFilterSerializer(SearchFilterSerializer):
     """Query parameters of the users list: ?search=<username>."""

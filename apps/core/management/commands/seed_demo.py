@@ -62,7 +62,6 @@ DEMO_MOVIES = (
     (98, "Gladiator", "Гладиатор", 2000, 8.2, 68.0, (28, 18)),
 )
 
-# (tmdb_id, name, role, movie tmdb ids)
 DEMO_PEOPLE = (
     (525, "Christopher Nolan", Person.ROLE_DIRECTOR, (27205, 157336, 155)),
     (6193, "Leonardo DiCaprio", Person.ROLE_ACTOR, (27205,)),
@@ -72,7 +71,6 @@ DEMO_PEOPLE = (
     (1, "Denis Villeneuve", Person.ROLE_DIRECTOR, (438631, 329865)),
 )
 
-# Movies of the watchlist of each user: (tmdb_id, is_watched)
 DEMO_WATCHLIST = {
     "nuray": ((603, False), (438631, False), (27205, True)),
     "margulan": ((680, False), (550, True)),
@@ -85,7 +83,6 @@ DEMO_IMPORT_CSV = (
     "2026-01-03,Unknown Film,2020,https://boxd.it/2,3.0\n"
 )
 FINISHED_ROUND_VOTES = (
-    # (movie tmdb id, group score, {username: value})
     (603, 0.9, {"nuray": Vote.VALUE_LIKE, "margulan": Vote.VALUE_LIKE}),
     (438631, 0.7, {"nuray": Vote.VALUE_LIKE, "amina": Vote.VALUE_DISLIKE}),
     (680, 0.4, {"margulan": Vote.VALUE_DISLIKE, "amina": Vote.VALUE_DISLIKE}),

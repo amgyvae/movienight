@@ -1,6 +1,7 @@
 import tempfile
 from datetime import date
 from types import SimpleNamespace
+from typing import Any
 from unittest.mock import patch
 
 from django.contrib.auth import get_user_model
@@ -35,31 +36,31 @@ BASE = "/api/preferences/v1/"
 CSV = "Date,Name,Year,Rating\n2026-12-01,Arrival,2016,4.5\n"
 
 
-def upload(content=CSV, name="ratings.csv"):
+def upload(content: str = CSV, name: str = "ratings.csv") -> SimpleUploadedFile:
     return SimpleUploadedFile(name, content.encode("utf-8"), content_type="text/csv")
 
 
 class CachePipeline:
     """Test adapter for the branch's Redis rate-limit pipeline."""
 
-    def incr(self, key):
+    def incr(self, key: str) -> None:
         self.key = key
 
-    def expire(self, key, seconds):
+    def expire(self, key: str, seconds: int) -> None:
         self.timeout = seconds
 
-    def execute(self):
+    def execute(self) -> list:
         cache.add(self.key, 0, timeout=self.timeout)
         return [cache.incr(self.key), True]
 
 
 class CacheRedis:
-    def pipeline(self):
+    def pipeline(self) -> CachePipeline:
         return CachePipeline()
 
 
 class PreferencesTests(TestCase):
-    def setUp(self):
+    def setUp(self) -> None:
         cache.clear()
         self.tempdir = tempfile.TemporaryDirectory()
         self.addCleanup(self.tempdir.cleanup)
@@ -98,22 +99,22 @@ class PreferencesTests(TestCase):
             mock.start()
             self.addCleanup(mock.stop)
 
-    def job(self, content=CSV, **kwargs):
+    def job(self, content: str = CSV, **kwargs: Any) -> ImportJob:
         return ImportJob.objects.create(
             user=kwargs.pop("user", self.user), file=upload(content), **kwargs
         )
 
-    def run_import(self, job):
+    def run_import(self, job: ImportJob) -> ImportJob:
         process_import_job(job.pk, lock_token="token")
         job.refresh_from_db()
         return job
 
-    def test_authentication_required(self):
+    def test_authentication_required(self) -> None:
         self.client.force_authenticate(None)
         for endpoint in ("ratings", "watchlist", "imports", "taste-profiles"):
             self.assertEqual(self.client.get(BASE + endpoint).status_code, 401)
 
-    def test_import_create_enqueues_owned_job(self):
+    def test_import_create_enqueues_owned_job(self) -> None:
         response = self.client.post(
             BASE + "imports", {"file": upload()}, format="multipart"
         )
@@ -125,7 +126,7 @@ class PreferencesTests(TestCase):
 
         task.delay.assert_called_once_with(job.pk, lock_token="token")
 
-    def test_create_rejects_concurrent_import_and_releases_lease(self):
+    def test_create_rejects_concurrent_import_and_releases_lease(self) -> None:
         self.job()
         response = self.client.post(
             BASE + "imports", {"file": upload()}, format="multipart"
@@ -136,7 +137,7 @@ class PreferencesTests(TestCase):
 
         release.assert_called_once_with(self.user.pk, "token")
 
-    def test_redis_lease_prevents_second_import(self):
+    def test_redis_lease_prevents_second_import(self) -> None:
         with patch("apps.preferences.views.acquire_import_lock", return_value=None):
             response = self.client.post(
                 BASE + "imports", {"file": upload()}, format="multipart"
@@ -144,7 +145,7 @@ class PreferencesTests(TestCase):
         self.assertEqual(response.status_code, 409)
         self.assertFalse(ImportJob.objects.exists())
 
-    def test_queue_failure_marks_job_failed(self):
+    def test_queue_failure_marks_job_failed(self) -> None:
         with patch(
             "apps.preferences.views.process_import_job.delay", side_effect=RuntimeError
         ):
@@ -154,7 +155,7 @@ class PreferencesTests(TestCase):
         self.assertEqual(response.status_code, 503)
         self.assertEqual(ImportJob.objects.get().status, ImportJob.STATUS_FAILED)
 
-    def test_upload_validation(self):
+    def test_upload_validation(self) -> None:
         for payload in (
             {"file": upload(name="file.zip")},
             {"file": upload(), "source": "manual"},
@@ -167,7 +168,7 @@ class PreferencesTests(TestCase):
                 400,
             )
 
-    def test_other_users_cannot_access_jobs_or_actions(self):
+    def test_other_users_cannot_access_jobs_or_actions(self) -> None:
         job = self.job(user=self.other)
         for endpoint, method in (
             ("", "get"),
@@ -180,19 +181,19 @@ class PreferencesTests(TestCase):
             self.assertEqual(response.status_code, 404)
         self.assertEqual(self.client.get(BASE + "imports").data["count"], 0)
 
-    def test_progress_falls_back_to_database(self):
+    def test_progress_falls_back_to_database(self) -> None:
         job = self.job(status="completed", total=3, matched=2, failed=1)
         response = self.client.get(f"{BASE}imports/{job.pk}/progress")
         self.assertEqual(response.data["processed"], 3)
         self.assertEqual(cache.get(progress_key(job.pk))["matched"], 2)
 
-    def test_progress_replaces_stale_counters_with_same_status(self):
+    def test_progress_replaces_stale_counters_with_same_status(self) -> None:
         job = self.job(status="completed", total=3, matched=2, failed=1)
         cache.set(progress_key(job.pk), {"status": "completed", "matched": 0})
         response = self.client.get(f"{BASE}imports/{job.pk}/progress")
         self.assertEqual(response.data["matched"], 2)
 
-    def test_retry_only_failed_or_cancelled(self):
+    def test_retry_only_failed_or_cancelled(self) -> None:
         for state in ("pending", "processing", "completed"):
             job = self.job(status=state)
             self.assertEqual(
@@ -208,7 +209,7 @@ class PreferencesTests(TestCase):
             self.assertEqual(job.status, "pending")
             job.delete()
 
-    def test_cancel_and_worker_respects_cancelled_status(self):
+    def test_cancel_and_worker_respects_cancelled_status(self) -> None:
         job = self.job()
         self.assertEqual(
             self.client.post(f"{BASE}imports/{job.pk}/cancel").status_code, 200
@@ -217,7 +218,7 @@ class PreferencesTests(TestCase):
         self.assertEqual(job.status, "cancelled")
         self.assertFalse(UserRating.objects.exists())
 
-    def test_import_processes_utf8_bom_normalizes_and_updates_progress(self):
+    def test_import_processes_utf8_bom_normalizes_and_updates_progress(self) -> None:
         job = self.job("\ufeff" + CSV)
         self.run_import(job)
         rating = UserRating.objects.get()
@@ -228,7 +229,7 @@ class PreferencesTests(TestCase):
         )
         self.assertEqual(cache.get(progress_key(job.pk))["processed"], 1)
 
-    def test_missing_ambiguous_and_invalid_rows_have_reasons(self):
+    def test_missing_ambiguous_and_invalid_rows_have_reasons(self) -> None:
         Movie.objects.create(
             tmdb_id=99, title="Arrival", original_title="Arrival", year=2016
         )
@@ -240,7 +241,7 @@ class PreferencesTests(TestCase):
             {"not_found", "ambiguous", "invalid_row"},
         )
 
-    def test_nonfinite_out_of_range_and_fractional_stars_are_invalid(self):
+    def test_nonfinite_out_of_range_and_fractional_stars_are_invalid(self) -> None:
         content = "Name,Year,Rating\n" + "".join(
             f"Arrival,2016,{raw}\n" for raw in ("nan", "inf", "6", "-1", "3.3")
         )
@@ -248,7 +249,7 @@ class PreferencesTests(TestCase):
         self.assertEqual(job.failed, 5)
         self.assertFalse(UserRating.objects.exists())
 
-    def test_bad_csv_and_encoding_fail_and_release_lock(self):
+    def test_bad_csv_and_encoding_fail_and_release_lock(self) -> None:
         for content in ("wrong,columns\n1,2\n", "Name,Year,Rating\n" + "a" * 200000):
             job = self.run_import(self.job(content))
             self.assertEqual(job.status, "failed")
@@ -256,12 +257,12 @@ class PreferencesTests(TestCase):
 
         self.assertEqual(release.call_count, 2)
 
-    def test_repeat_delivery_does_not_duplicate_ratings(self):
+    def test_repeat_delivery_does_not_duplicate_ratings(self) -> None:
         job = self.run_import(self.job())
         process_import_job(job.pk, lock_token="token")
         self.assertEqual(UserRating.objects.count(), 1)
 
-    def test_invalid_utf8_marks_import_failed(self):
+    def test_invalid_utf8_marks_import_failed(self) -> None:
         job = ImportJob.objects.create(
             user=self.user,
             file=SimpleUploadedFile("ratings.csv", b"Name,Year,Rating\n\xff,2000,4"),
@@ -270,7 +271,7 @@ class PreferencesTests(TestCase):
             self.run_import(job)
         self.assertEqual(job.status, "failed")
 
-    def test_lost_lease_stops_processing(self):
+    def test_lost_lease_stops_processing(self) -> None:
         job = self.job()
         with (
             patch(
@@ -282,7 +283,7 @@ class PreferencesTests(TestCase):
         self.assertEqual(job.status, "failed")
         self.assertFalse(UserRating.objects.exists())
 
-    def test_retry_does_not_duplicate_rows_or_unmatched_entries(self):
+    def test_retry_does_not_duplicate_rows_or_unmatched_entries(self) -> None:
         job = self.run_import(self.job(CSV + "2026-12-02,Missing,2000,3\n"))
         job.status = "failed"
         job.save()
@@ -293,18 +294,18 @@ class PreferencesTests(TestCase):
         self.assertEqual(job.unmatched_entries.count(), 1)
         self.assertEqual((job.total, job.matched, job.failed), (2, 1, 1))
 
-    def test_duplicate_processing_delivery_does_not_release_worker_lease(self):
+    def test_duplicate_processing_delivery_does_not_release_worker_lease(self) -> None:
         job = self.job(status="processing")
         process_import_job(job.pk, lock_token="token")
         from apps.preferences.tasks import release_import_lock as release
 
         release.assert_not_called()
 
-    def test_worker_observes_cancellation_between_rows(self):
+    def test_worker_observes_cancellation_between_rows(self) -> None:
         job = self.job(CSV + "2026-12-02,Missing,2000,3\n")
         from apps.preferences.caches import publish_progress
 
-        def cancel_after_first(current):
+        def cancel_after_first(current: ImportJob) -> dict:
             result = publish_progress(current)
             if current.matched == 1:
                 ImportJob.objects.filter(pk=job.pk).update(status="cancelled")
@@ -316,7 +317,7 @@ class PreferencesTests(TestCase):
             self.run_import(job)
         self.assertEqual((job.status, job.matched, job.failed), ("cancelled", 1, 0))
 
-    def test_manual_rating_is_not_overwritten(self):
+    def test_manual_rating_is_not_overwritten(self) -> None:
         UserRating.objects.create(
             user=self.user,
             movie=self.movie,
@@ -327,7 +328,7 @@ class PreferencesTests(TestCase):
         self.run_import(self.job())
         self.assertEqual(UserRating.objects.get().normalized_rating, 6)
 
-    def test_periodic_retry_preserves_metadata_and_is_idempotent(self):
+    def test_periodic_retry_preserves_metadata_and_is_idempotent(self) -> None:
         job = self.run_import(
             self.job(
                 "Name,Year,Rating,Watched Date,Review\n"
@@ -348,7 +349,7 @@ class PreferencesTests(TestCase):
         job.refresh_from_db()
         self.assertEqual((job.total, job.matched, job.failed), (1, 1, 0))
 
-    def test_periodic_retry_skips_active_and_cancelled_jobs(self):
+    def test_periodic_retry_skips_active_and_cancelled_jobs(self) -> None:
         job = self.job(status="cancelled", total=1, failed=1)
         UnmatchedEntry.objects.create(job=job, title="Arrival", year=2016, raw_rating=4)
         self.assertEqual(retry_unmatched_entries(), 0)
@@ -357,7 +358,7 @@ class PreferencesTests(TestCase):
         self.job()
         self.assertEqual(retry_unmatched_entries(), 0)
 
-    def test_profile_recalculation_averages_genres_and_people(self):
+    def test_profile_recalculation_averages_genres_and_people(self) -> None:
         UserRating.objects.create(
             user=self.user, movie=self.movie, raw_rating=9, normalized_rating=9
         )
@@ -373,7 +374,9 @@ class PreferencesTests(TestCase):
         recalculate_taste_profile(self.user.pk)
         self.assertFalse(TasteProfile.objects.exists())
 
-    def test_rating_api_normalizes_rejects_duplicates_and_hides_other_users(self):
+    def test_rating_api_normalizes_and_hides_other_users(
+        self,
+    ) -> None:
         response = self.client.post(
             BASE + "ratings",
             {"movie": self.movie.pk, "raw_rating": 4, "source": "letterboxd"},
@@ -395,25 +398,25 @@ class PreferencesTests(TestCase):
             404,
         )
 
-    def test_rating_validation(self):
+    def test_rating_validation(self) -> None:
         for raw in (11, -1, "nan", "inf"):
             response = self.client.post(
                 BASE + "ratings", {"movie": self.movie.pk, "raw_rating": raw}
             )
             self.assertEqual(response.status_code, 400)
 
-    def test_stats_only_count_current_user(self):
+    def test_stats_only_count_current_user(self) -> None:
         UserRating.objects.create(
             user=self.other, movie=self.movie, raw_rating=9, normalized_rating=9
         )
         self.assertEqual(self.client.get(BASE + "ratings/stats").data["count"], 0)
 
-    def test_watchlist_duplicate_rejected(self):
+    def test_watchlist_duplicate_rejected(self) -> None:
         payload = {"movie": self.movie.pk}
         self.assertEqual(self.client.post(BASE + "watchlist", payload).status_code, 201)
         self.assertEqual(self.client.post(BASE + "watchlist", payload).status_code, 400)
 
-    def test_profile_cached_and_regular_user_cannot_write(self):
+    def test_profile_cached_and_regular_user_cannot_write(self) -> None:
         TasteProfile.objects.create(user=self.user, genre=self.genre, weight=0.5)
         TasteProfile.objects.create(user=self.other, genre=self.genre, weight=-0.5)
         response = self.client.get(BASE + "taste-profiles")
@@ -426,7 +429,7 @@ class PreferencesTests(TestCase):
             403,
         )
 
-    def test_staff_profile_writes_invalidate_cache_and_validate_target(self):
+    def test_staff_profile_writes_invalidate_cache_and_validate_target(self) -> None:
         self.user.is_staff = True
         self.user.save()
         self.client.get(BASE + "taste-profiles")
@@ -444,7 +447,7 @@ class PreferencesTests(TestCase):
                 self.client.post(BASE + "taste-profiles", payload).status_code, 400
             )
 
-    def test_recalculate_rate_limit_and_isolation(self):
+    def test_recalculate_rate_limit_and_isolation(self) -> None:
         for _ in range(2):
             self.assertEqual(
                 self.client.post(BASE + "taste-profiles/recalculate").status_code, 202
@@ -457,7 +460,7 @@ class PreferencesTests(TestCase):
             self.client.post(BASE + "taste-profiles/recalculate").status_code, 202
         )
 
-    def test_progress_rate_limit(self):
+    def test_progress_rate_limit(self) -> None:
         job = self.job()
         for _ in range(60):
             self.assertEqual(
@@ -467,7 +470,7 @@ class PreferencesTests(TestCase):
             self.client.get(f"{BASE}imports/{job.pk}/progress").status_code, 429
         )
 
-    def test_permissions(self):
+    def test_permissions(self) -> None:
         request = APIRequestFactory().post("/")
         request.user = self.user
         view = SimpleNamespace(action="retry")
@@ -482,7 +485,7 @@ class PreferencesTests(TestCase):
         self.assertTrue(IsAdminOrSystemWrite().has_permission(request, view))
         self.assertFalse(IsOwner().has_object_permission(request, view, job))
 
-    def test_translations(self):
+    def test_translations(self) -> None:
         for language, expected in (("ru", "Отменён"), ("kk", "Бас тартылды")):
             with translation.override(language):
                 self.assertEqual(
@@ -494,7 +497,7 @@ class PreferencesTests(TestCase):
 
 
 class RedisLeaseTests(TestCase):
-    def test_token_owned_acquisition_refresh_and_release(self):
+    def test_token_owned_acquisition_refresh_and_release(self) -> None:
         # Exercise the real Lua scripts against Redis when an isolated URL is supplied.
         import os
 

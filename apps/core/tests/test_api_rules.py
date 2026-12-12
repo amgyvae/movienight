@@ -41,7 +41,10 @@ class ApiRulesTests(TestCase):
 
     def test_movie_filters(self) -> None:
         """Valid filters narrow the list, invalid ones answer 400."""
-        count = lambda query: self.client.get(f"{MOVIES_URL}{query}").data["count"]  # noqa: E731
+
+        def count(query: str) -> int:
+            return self.client.get(f"{MOVIES_URL}{query}").data["count"]
+
         self.assertEqual(count(""), 2)
         self.assertEqual(count("?search=alp"), 1)
         self.assertEqual(count(f"?genre={self.genre.id}"), 1)

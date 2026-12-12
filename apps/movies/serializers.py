@@ -363,9 +363,6 @@ class MovieCreditDetailSerializer(MovieCreditListSerializer):
         )
 
 
-# ----------------------------------------------
-# Filters of the GET requests
-#
 MIN_MOVIE_YEAR = 1800
 MAX_MOVIE_YEAR = 2200
 

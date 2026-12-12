@@ -29,7 +29,7 @@ MAX_ROWS = 20000
 ACTIVE_STATUSES = (ImportJob.STATUS_PENDING, ImportJob.STATUS_PROCESSING)
 
 
-class ImportLeaseLost(Exception):
+class ImportLeaseLostError(Exception):
     """The lock of the import was lost, so the worker must stop."""
 
     pass
@@ -146,7 +146,7 @@ def process_import_job(job_id: int, lock_token: str | None = None) -> None:
         ImportJob.objects.filter(pk=job_id).update(total=len(rows))
         for row in rows:
             if not refresh_import_lock(job.user_id, token):
-                raise ImportLeaseLost
+                raise ImportLeaseLostError
             with transaction.atomic():
                 job = ImportJob.objects.select_for_update().get(pk=job_id)
                 if job.status != ImportJob.STATUS_PROCESSING:
