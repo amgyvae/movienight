@@ -19,6 +19,7 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.queue import enqueue
 from apps.core.ratelimit import (
     PERIOD_MINUTE,
     SCOPE_USER,
@@ -383,7 +384,7 @@ class MovieViewSet(DRFResponseMixin, ViewSet):
     ) -> DRFResponse:
         """Start loading a movie from TMDB in the background."""
         tmdb_id: int = kwargs["validated_data"]["tmdb_id"]
-        import_movie_from_tmdb.delay(tmdb_id)
+        enqueue(import_movie_from_tmdb, tmdb_id)
         return DRFResponse(
             data={"detail": gettext("The movie import has started.")},
             status=HTTP_202_ACCEPTED,

@@ -26,6 +26,7 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.queue import enqueue, enqueue_after_commit
 from apps.core.ratelimit import PERIOD_MINUTE, PERIOD_SECOND, SCOPE_USER, rate_limit
 from apps.rooms.models import Room
 from apps.voting.caches import VoteTallyCacheAccessor, invalidate_room_card
@@ -99,7 +100,7 @@ def save_vote(
                 candidate__session=session, user_id__in=members.values("user_id")
             ).count()
             if expected and votes == expected:
-                transaction.on_commit(lambda: finalize_session.delay(session.pk))
+                enqueue_after_commit(finalize_session, session.pk)
     return vote, created
 
 
@@ -243,7 +244,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
         if session.status != VotingSession.STATUS_ACTIVE:
             raise ValidationError({"detail": gettext("The session is not active.")})
         if session.expires_at <= timezone.now():
-            finalize_session.delay(session.pk, expired_only=True)
+            enqueue(finalize_session, session.pk, expired_only=True)
             return DRFResponse(
                 {"detail": gettext("Voting expired and is being finalized.")},
                 status=HTTP_202_ACCEPTED,
@@ -341,7 +342,7 @@ class VotingSessionViewSet(DRFResponseMixin, ViewSet):
                 data={"detail": gettext("The session is not active.")},
                 status=HTTP_400_BAD_REQUEST,
             )
-        finalize_session.delay(session.id)
+        enqueue(finalize_session, session.id)
         return DRFResponse(
             data={"detail": gettext("The votes are being counted.")},
             status=HTTP_202_ACCEPTED,

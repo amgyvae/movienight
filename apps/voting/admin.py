@@ -1,5 +1,11 @@
-from django.contrib.admin import ModelAdmin, TabularInline, register
+from django.contrib.admin import ModelAdmin, TabularInline, action, display, register
+from django.db.models import QuerySet
+from django.http import HttpRequest
+from django.utils import timezone
+from django.utils.safestring import SafeString
+from django.utils.translation import gettext_lazy
 
+from apps.core.admin_utils import status_label
 from apps.voting.models import Candidate, Result, Vote, VotingSession
 
 
@@ -24,7 +30,7 @@ class VotingSessionAdmin(ModelAdmin):
         "id",
         "room",
         "round_number",
-        "status",
+        "status_label",
         "expires_at",
         "finished_at",
     )
@@ -32,6 +38,24 @@ class VotingSessionAdmin(ModelAdmin):
     search_fields = ("room__name",)
     list_select_related = ("room",)
     inlines = (CandidateInline,)
+    actions = ("expire_sessions",)
+
+    @display(description=gettext_lazy("Status"), ordering="status")
+    def status_label(self, obj: VotingSession) -> SafeString:
+        """Colored status of the session."""
+        return status_label(obj.status, obj.get_status_display())
+
+    @action(description=gettext_lazy("Mark selected active sessions as expired"))
+    def expire_sessions(
+        self, request: HttpRequest, queryset: QuerySet[VotingSession]
+    ) -> None:
+        """Move the deadline to now, the periodic task finishes these sessions."""
+        count: int = queryset.filter(status=VotingSession.STATUS_ACTIVE).update(
+            expires_at=timezone.now()
+        )
+        self.message_user(
+            request, gettext_lazy("Sessions expired: %(count)s") % {"count": count}
+        )
 
 
 @register(Candidate)

@@ -17,6 +17,7 @@ from django.utils import timezone
 from django.utils.translation import gettext_lazy
 
 from apps.core.models import AbstractBaseModel
+from apps.core.queue import enqueue_after_commit
 from apps.movies.models import Movie
 from apps.rooms.models import Room
 
@@ -117,7 +118,7 @@ class VotingSession(AbstractBaseModel):
             room.status = Room.STATUS_VOTING
             room.save(update_fields=("status", "updated_at"))
             transaction.on_commit(lambda: invalidate_room_card(room.pk), robust=True)
-            transaction.on_commit(lambda: generate_candidates.delay(session.pk))
+            enqueue_after_commit(generate_candidates, session.pk)
         return session
 
     @property

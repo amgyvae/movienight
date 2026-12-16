@@ -1,0 +1,45 @@
+{% extends "admin/index.html" %}
+{% load i18n %}
+
+{% block content %}
+<div class="row mb-3">
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Users" %}</div>
+    <h2 class="m-0">{{ users.total }}</h2>
+    <small>{% trans "Verified" %}: {{ users.verified }} · {% trans "Active" %}: {{ users.active }}</small>
+  </div></div></div>
+  <div class="col-md-4"><div class="card"><div class="card-body">
+    <div class="text-muted">{% trans "Rooms" %}</div>
+    <h2 class="m-0">{{ rooms.open|default:0 }} / {{ rooms.voting|default:0 }} / {{ rooms.finished|default:0 }}</h2>
+    <small>{% trans "Open" %} / {% trans "Voting" %} / {% trans "Finished" %}</small>
+  </div></div></div>
+</div>
+<div class="row mb-3">
+  <div class="col-md-6"><div class="card"><div class="card-header"><b>{% trans "Movies per genre" %}</b></div>
+    <div class="card-body">
+      {% for genre in genres %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between"><span>{{ genre.name }}</span><span>{{ genre.total }}</span></div>
+        <div style="background:#E3DEEA;border-radius:6px"><div style="width:{{ genre.percent }}%;background:#6B1D34;height:10px;border-radius:6px"></div></div>
+      </div>
+      {% empty %}<span class="text-muted">—</span>{% endfor %}
+    </div></div></div>
+  <div class="col-md-6"><div class="card"><div class="card-header"><b>{% trans "Top 5 users by ratings" %}</b></div>
+    <div class="card-body"><table class="table table-sm mb-0">
+      {% for user in top_users %}
+      <tr><td>{{ forloop.counter }}. {{ user.username }}</td><td>{{ user.ratings_total }}</td><td>{{ user.average|floatformat:1 }}</td></tr>
+      {% empty %}<tr><td class="text-muted">—</td></tr>{% endfor %}
+    </table></div></div>
+    <div class="card mt-3"><div class="card-header"><b>{% trans "Latest imports" %}</b></div>
+    <div class="card-body">
+      {% for job in jobs %}
+      <div class="mb-2">
+        <div class="d-flex justify-content-between"><span>#{{ job.id }} {{ job.user }}</span><span>{{ job.status }}</span></div>
+        <div style="background:#E3DEEA;border-radius:6px"><div style="width:{{ job.percent }}%;background:#B8872F;height:10px;border-radius:6px"></div></div>
+      </div>
+      {% empty %}<span class="text-muted">—</span>{% endfor %}
+    </div></div>
+  </div>
+</div>
+{{ block.super }}
+{% endblock %}

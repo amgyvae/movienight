@@ -1,6 +1,5 @@
 from typing import Any
 
-from django.db import transaction
 from django.db.models import Q, QuerySet
 from django.utils.translation import gettext, gettext_lazy
 from rest_framework.decorators import action
@@ -24,6 +23,7 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.queue import QueueUnavailable, enqueue, enqueue_after_commit
 from apps.core.ratelimit import (
     PERIOD_MINUTE,
     SCOPE_IP,
@@ -141,7 +141,7 @@ class UserViewSet(DRFResponseMixin, ViewSet):
         """Create a user and send the email verification code."""
         user: User = kwargs["serializer"].save()
         OneTimePasswordCacheAccessor.create(user.id)
-        transaction.on_commit(lambda: send_verification_email.delay(user.id))
+        enqueue_after_commit(send_verification_email, user.id)
         return self.get_drf_response(
             request=request,
             data=user,
@@ -260,7 +260,11 @@ class UserViewSet(DRFResponseMixin, ViewSet):
     ) -> DRFResponse:
         """Create a new code and send it by email."""
         OneTimePasswordCacheAccessor.create(request.user.id)
-        send_verification_email.delay(request.user.id)
+        try:
+            enqueue(send_verification_email, request.user.id)
+        except QueueUnavailable:
+            OneTimePasswordCacheAccessor.delete(request.user.id)
+            raise
         return DRFResponse(
             data={"detail": gettext("The code has been sent to your email.")},
             status=HTTP_200_OK,
@@ -366,7 +370,7 @@ class FriendshipViewSet(DRFResponseMixin, ViewSet):
     def create(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
         """Send a friend request and notify the receiver by email."""
         friendship: Friendship = kwargs["serializer"].save(from_user=request.user)
-        transaction.on_commit(lambda: send_friend_request_email.delay(friendship.id))
+        enqueue_after_commit(send_friend_request_email, friendship.id)
         return self.get_drf_response(
             request=request,
             data=friendship,

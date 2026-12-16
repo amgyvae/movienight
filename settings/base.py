@@ -22,7 +22,7 @@ ASGI_APPLICATION = "settings.asgi.application"
 #
 DJANGO_AND_THIRD_PARTY_APPS = [
     "jazzmin",
-    "django.contrib.admin",
+    "apps.core.admin_config.DashboardAdminConfig",
     "django.contrib.auth",
     "django.contrib.contenttypes",
     "django.contrib.sessions",

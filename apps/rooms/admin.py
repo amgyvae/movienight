@@ -1,8 +1,10 @@
 from django.contrib.admin import ModelAdmin, TabularInline, action, display, register
 from django.db.models import Count, QuerySet
 from django.http import HttpRequest
+from django.utils.safestring import SafeString
 from django.utils.translation import gettext_lazy
 
+from apps.core.admin_utils import status_label
 from apps.rooms.caches import RoomCardCacheAccessor
 from apps.rooms.models import Room, RoomMember
 
@@ -28,7 +30,7 @@ class RoomAdmin(ModelAdmin):
         "id",
         "name",
         "code",
-        "status",
+        "status_label",
         "owner",
         "members_count",
         "created_at",
@@ -66,6 +68,11 @@ class RoomAdmin(ModelAdmin):
     def members_count(self, obj: Room) -> int:
         """Number of members of the room."""
         return obj.members_total
+
+    @display(description=gettext_lazy("Status"), ordering="status")
+    def status_label(self, obj: Room) -> SafeString:
+        """Colored status of the room."""
+        return status_label(obj.status, obj.get_status_display())
 
     @action(description=gettext_lazy("Close selected rooms"))
     def close_rooms(self, request: HttpRequest, queryset: QuerySet[Room]) -> None:

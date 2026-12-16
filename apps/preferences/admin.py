@@ -1,5 +1,10 @@
-from django.contrib.admin import ModelAdmin, TabularInline, register
+from django.contrib.admin import ModelAdmin, TabularInline, action, display, register
+from django.db.models import QuerySet
+from django.http import HttpRequest
+from django.utils.safestring import SafeString
+from django.utils.translation import gettext_lazy
 
+from apps.core.admin_utils import progress_bar, status_label
 from apps.preferences.models import (
     ImportJob,
     TasteProfile,
@@ -59,12 +64,14 @@ class ImportJobAdmin(ModelAdmin):
         "id",
         "user",
         "source",
-        "status",
+        "status_label",
+        "progress",
         "total",
         "matched",
         "failed",
         "created_at",
     )
+    actions = ("cancel_jobs",)
     list_filter = (
         "status",
         "source",
@@ -79,6 +86,26 @@ class ImportJobAdmin(ModelAdmin):
         "updated_at",
     )
     inlines = (UnmatchedEntryInline,)
+
+    @display(description=gettext_lazy("Status"), ordering="status")
+    def status_label(self, obj: ImportJob) -> SafeString:
+        """Colored status of the import."""
+        return status_label(obj.status, obj.get_status_display())
+
+    @display(description=gettext_lazy("Progress"))
+    def progress(self, obj: ImportJob) -> SafeString:
+        """Share of the rows that are already processed."""
+        return progress_bar(obj.matched + obj.failed, obj.total)
+
+    @action(description=gettext_lazy("Cancel selected waiting imports"))
+    def cancel_jobs(self, request: HttpRequest, queryset: QuerySet[ImportJob]) -> None:
+        """Cancel the imports that did not start yet."""
+        count: int = queryset.filter(status=ImportJob.STATUS_PENDING).update(
+            status=ImportJob.STATUS_CANCELLED
+        )
+        self.message_user(
+            request, gettext_lazy("Imports cancelled: %(count)s") % {"count": count}
+        )
 
 
 @register(UnmatchedEntry)

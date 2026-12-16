@@ -59,3 +59,57 @@ msgstr "%(h)d ч %(m)02d мин"
 #, python-format
 msgid "%(m)d min"
 msgstr "%(m)d мин"
+
+msgid "Activate selected users"
+msgstr "Активировать выбранных пользователей"
+
+msgid "Deactivate selected users"
+msgstr "Деактивировать выбранных пользователей"
+
+msgid "Users activated: %(count)s"
+msgstr "Пользователей активировано: %(count)s"
+
+msgid "Users deactivated: %(count)s"
+msgstr "Пользователей деактивировано: %(count)s"
+
+msgid "Verified"
+msgstr "Подтверждён"
+
+msgid "Not verified"
+msgstr "Не подтверждён"
+
+msgid "Deactivated"
+msgstr "Деактивирован"
+
+msgid "Ratings"
+msgstr "Оценки"
+
+msgid "Email verified"
+msgstr "Email подтверждён"
+
+msgid "Average rating"
+msgstr "Средняя оценка"
+
+msgid "Progress"
+msgstr "Прогресс"
+
+msgid "Cancel selected waiting imports"
+msgstr "Отменить выбранные ожидающие импорты"
+
+msgid "Imports cancelled: %(count)s"
+msgstr "Импортов отменено: %(count)s"
+
+msgid "Mark selected active sessions as expired"
+msgstr "Завершить по времени выбранные активные сессии"
+
+msgid "Sessions expired: %(count)s"
+msgstr "Сессий завершено по времени: %(count)s"
+
+msgid "Movies per genre"
+msgstr "Фильмов по жанрам"
+
+msgid "Top 5 users by ratings"
+msgstr "Топ-5 пользователей по оценкам"
+
+msgid "Latest imports"
+msgstr "Последние импорты"

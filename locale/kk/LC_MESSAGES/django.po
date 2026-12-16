@@ -59,3 +59,57 @@ msgstr "%(h)d сағ %(m)02d мин"
 #, python-format
 msgid "%(m)d min"
 msgstr "%(m)d мин"
+
+msgid "Activate selected users"
+msgstr "Таңдалған пайдаланушыларды белсендіру"
+
+msgid "Deactivate selected users"
+msgstr "Таңдалған пайдаланушыларды өшіру"
+
+msgid "Users activated: %(count)s"
+msgstr "Белсендірілген пайдаланушылар: %(count)s"
+
+msgid "Users deactivated: %(count)s"
+msgstr "Өшірілген пайдаланушылар: %(count)s"
+
+msgid "Verified"
+msgstr "Расталған"
+
+msgid "Not verified"
+msgstr "Расталмаған"
+
+msgid "Deactivated"
+msgstr "Өшірілген"
+
+msgid "Ratings"
+msgstr "Бағалар"
+
+msgid "Email verified"
+msgstr "Email расталған"
+
+msgid "Average rating"
+msgstr "Орташа баға"
+
+msgid "Progress"
+msgstr "Барысы"
+
+msgid "Cancel selected waiting imports"
+msgstr "Таңдалған күтілетін импорттарды болдырмау"
+
+msgid "Imports cancelled: %(count)s"
+msgstr "Болдырылмаған импорттар: %(count)s"
+
+msgid "Mark selected active sessions as expired"
+msgstr "Таңдалған белсенді сессияларды мерзімі бойынша аяқтау"
+
+msgid "Sessions expired: %(count)s"
+msgstr "Мерзімі бойынша аяқталған сессиялар: %(count)s"
+
+msgid "Movies per genre"
+msgstr "Жанрлар бойынша фильмдер"
+
+msgid "Top 5 users by ratings"
+msgstr "Бағалар бойынша үздік 5 пайдаланушы"
+
+msgid "Latest imports"
+msgstr "Соңғы импорттар"

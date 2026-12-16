@@ -1,17 +1,26 @@
 """Rules every endpoint must follow: no 500, filters are validated, no N+1."""
 
+from unittest.mock import patch
+
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
-from rest_framework.status import HTTP_200_OK, HTTP_400_BAD_REQUEST
+from rest_framework.status import (
+    HTTP_200_OK,
+    HTTP_201_CREATED,
+    HTTP_400_BAD_REQUEST,
+    HTTP_503_SERVICE_UNAVAILABLE,
+)
 from rest_framework.test import APIClient
 
 from apps.movies.models import Genre, Movie, MovieCredit, Person
 from apps.rooms.models import Room, RoomMember
+from apps.users.caches import OneTimePasswordCacheAccessor
 from apps.users.models import User
 
 MOVIES_URL = "/api/movies/v1/movies"
 ROOMS_URL = "/api/rooms/v1/rooms"
+TASK_DELAY = "apps.users.views.{}.delay"
 HUGE_NUMBER = "9" * 40
 MAX_DETAIL_QUERIES = 8
 CREDITS_COUNT = 8
@@ -90,3 +99,40 @@ class ApiRulesTests(TestCase):
             response = self.client.get(f"{ROOMS_URL}/{room.id}")
         self.assertEqual(response.status_code, HTTP_200_OK)
         self.assertLessEqual(len(queries), MAX_DETAIL_QUERIES)
+
+
+class QueueFailureTests(TestCase):
+    """A broken Celery broker must never leave data behind a 500 answer."""
+
+    def setUp(self) -> None:
+        """Create a user that is logged in."""
+        self.user = User.objects.create_user(
+            username="owner", email="owner@test.com", password="Movie12345!"
+        )
+        self.client = APIClient()
+
+    def test_register_survives_a_broken_queue(self) -> None:
+        """The user is saved and the answer is 201, not 500."""
+        with (
+            patch(TASK_DELAY.format("send_verification_email"), side_effect=OSError),
+            self.captureOnCommitCallbacks(execute=True),
+        ):
+            response = self.client.post(
+                "/api/users/v1/users/register",
+                {
+                    "email": "new@test.com",
+                    "username": "new",
+                    "password": "Movie12345!",
+                },
+                format="json",
+            )
+        self.assertEqual(response.status_code, HTTP_201_CREATED)
+        self.assertTrue(User.objects.filter(email="new@test.com").exists())
+
+    def test_verification_code_answers_503_and_forgets_the_code(self) -> None:
+        """The code is not kept when the email could not be queued."""
+        self.client.force_authenticate(self.user)
+        with patch(TASK_DELAY.format("send_verification_email"), side_effect=OSError):
+            response = self.client.post("/api/users/v1/users/verify-email/send")
+        self.assertEqual(response.status_code, HTTP_503_SERVICE_UNAVAILABLE)
+        self.assertIsNone(OneTimePasswordCacheAccessor.get(self.user.id))

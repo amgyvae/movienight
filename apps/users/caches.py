@@ -63,6 +63,11 @@ class OneTimePasswordCacheAccessor:
         return code
 
     @classmethod
+    def delete(cls, user_id: int) -> None:
+        """Forget the code, for example when the email could not be queued."""
+        cache.delete(cls.make_key(user_id))
+
+    @classmethod
     def get(cls, user_id: int) -> str | None:
         """Return the saved code or None if it has expired."""
         return cache.get(cls.make_key(user_id))

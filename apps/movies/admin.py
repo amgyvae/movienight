@@ -1,4 +1,6 @@
 from django.contrib.admin import ModelAdmin, TabularInline, display, register
+from django.db.models import Avg, Count, QuerySet
+from django.http import HttpRequest
 from django.utils.html import format_html
 from django.utils.translation import gettext, gettext_lazy
 
@@ -81,6 +83,8 @@ class MovieAdmin(ModelAdmin):
         "year",
         "poster_preview",
         "tmdb_rating",
+        "ratings_total",
+        "average_rating",
         "popularity",
     )
     list_display_links = (
@@ -145,6 +149,27 @@ class MovieAdmin(ModelAdmin):
             {"fields": ("created_at", "updated_at")},
         ),
     )
+
+    def get_queryset(self, request: HttpRequest) -> QuerySet[Movie]:
+        """Count the ratings in the same query as the movies."""
+        return (
+            super()
+            .get_queryset(request)
+            .annotate(
+                ratings_total=Count("ratings"),
+                average=Avg("ratings__normalized_rating"),
+            )
+        )
+
+    @display(description=gettext_lazy("Ratings"), ordering="ratings_total")
+    def ratings_total(self, obj: Movie) -> int:
+        """Number of the user ratings of the movie."""
+        return obj.ratings_total
+
+    @display(description=gettext_lazy("Average rating"), ordering="average")
+    def average_rating(self, obj: Movie) -> str:
+        """Average of the user ratings."""
+        return f"{obj.average:.1f}" if obj.average is not None else "-"
 
     @display(description=gettext_lazy("Poster"))
     def poster_preview(self, obj: Movie) -> str:

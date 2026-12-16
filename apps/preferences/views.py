@@ -25,6 +25,7 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.queue import QueueUnavailable, enqueue, enqueue_after_commit
 from apps.core.ratelimit import (
     PERIOD_MINUTE,
     SCOPE_USER,
@@ -86,13 +87,6 @@ class ImportConflict(APIException):
 
     status_code = status.HTTP_409_CONFLICT
     default_detail = gettext_lazy("Another import is already running.")
-
-
-class QueueUnavailable(APIException):
-    """Raised when Celery cannot accept the task."""
-
-    status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-    default_detail = gettext_lazy("The task queue is unavailable. Try again later.")
 
 
 class UserLockMixin:
@@ -218,10 +212,7 @@ class RatingViewSet(OwnerListMixin, ViewSet):
     def refresh_profile(user_id: int) -> None:
         """Drop the cached profile and ask Celery to recalculate it."""
         cache.delete(profile_key(user_id))
-        transaction.on_commit(
-            lambda: recalculate_taste_profile.delay(user_id),
-            robust=True,
-        )
+        enqueue_after_commit(recalculate_taste_profile, user_id)
 
     @action(detail=False, methods=("GET",), url_path="stats", url_name="stats")
     def stats(self, request: DRFRequest, *args: Any, **kwargs: Any) -> DRFResponse:
@@ -608,10 +599,7 @@ class TasteProfileViewSet(OwnerListMixin, ViewSet):
         self, request: DRFRequest, *args: Any, **kwargs: Any
     ) -> DRFResponse:
         """Ask Celery to rebuild the taste profile from the ratings."""
-        try:
-            recalculate_taste_profile.delay(request.user.pk)
-        except Exception as exc:
-            raise QueueUnavailable from exc
+        enqueue(recalculate_taste_profile, request.user.pk)
         return DRFResponse(
             {"detail": gettext_lazy("Taste profile recalculation queued.")},
             status=HTTP_202_ACCEPTED,

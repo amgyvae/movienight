@@ -24,6 +24,7 @@ from apps.core.decorators import (
 )
 from apps.core.mixins import DRFResponseMixin
 from apps.core.paginators import CustomPageNumberPagination
+from apps.core.queue import enqueue_after_commit
 from apps.core.ratelimit import (
     PERIOD_MINUTE,
     SCOPE_USER,
@@ -232,7 +233,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
                 status=HTTP_400_BAD_REQUEST,
             )
         RoomCardCacheAccessor.delete(room.id)
-        transaction.on_commit(lambda: notify_voting_started.delay(room.id))
+        enqueue_after_commit(notify_voting_started, room.id)
         return DRFResponse(
             data={"detail": gettext("Voting has started.")},
             status=HTTP_202_ACCEPTED,
@@ -288,7 +289,7 @@ class RoomViewSet(DRFResponseMixin, ViewSet):
             for user_id in kwargs["validated_data"]["friend_ids"]
             if user_id in friend_ids
         ]
-        transaction.on_commit(lambda: send_room_invites.delay(room.id, user_ids))
+        enqueue_after_commit(send_room_invites, room.id, user_ids)
         return DRFResponse(data={"invited": len(user_ids)}, status=HTTP_202_ACCEPTED)
 
 
